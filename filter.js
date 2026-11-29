@@ -345,7 +345,13 @@
         ['Interjeras', (c) => c.int], ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.av], ['VIN', (c) => c.vin],
         ['Pirmą kartą matytas', (c) => String(c.fs || '').slice(0, 10)], ['Nuoroda', (c) => SITE.carUrl(c.id)],
         ['Papildoma įranga', (c) => (c.f ? 'NENUSKAITYTA' : c.o.map((i) => O[i].l).join(' | '))]];
-      const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      // Scraped text could start with = + - @ (tab/CR) and run as a spreadsheet formula
+      // when opened in Excel, so such text gets a leading '. Numbers (prices) stay as they are.
+      const q = (v) => {
+        let s = v == null ? '' : String(v);
+        if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      };
       const text = '﻿' + [cols.map((c) => q(c[0])).join(';')]
         .concat(lastRes.map((r) => cols.map((c) => q(c[1](r))).join(';'))).join('\r\n');
       const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
