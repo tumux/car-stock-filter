@@ -1,5 +1,5 @@
 // Run: npm test
-// Option names below are real ones from stock.volkswagenbaltic.eu (Nov 2026).
+// Option names below are real ones from stock.volkswagenbaltic.eu and the BMW LT store (Nov 2026).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { classify, buildDB, diffDB, CATS } = require('../scraper.js');
@@ -24,7 +24,7 @@ test('classify: real VW option names', () => {
     ['Dizaino paketas „Style“', 'Eksterjeras ir dizainas'],
     ['R-line black style full pack', 'Eksterjeras ir dizainas'],
     ['Komforto paketas', 'Paketai (kiti)'],
-    ['Progressive steering', 'Kita įranga'],
+    ['Progressive steering', 'Važiuoklė ir pavarų dėžė'],
     ['Įkrovimo kabelis', 'Įkrovimas (EV / PHEV)'],
     ['Odos apmušalai', 'Sėdynės ir salonas']
   ];
@@ -45,7 +45,9 @@ test('classify: earliest keyword (head noun) wins', () => {
 
 test('classify: word-start rules do not match inside words', () => {
   // "juodos" must not match the "odos" (leather) rule
-  assert.equal(classify('Juodos spalvos lubos'), cat('Kita įranga'));
+  assert.equal(classify('Juodos spalvos rankenėlės'), cat('Kita įranga'));
+  // the adjective "šviesi/šviesios" (light-coloured) is not about lights
+  assert.equal(classify('Aluminium Hexacube Pale spalvos šviesi M interjero apdaila'), cat('Sėdynės ir salonas'));
 });
 
 test('classify: description used only when the name matches nothing', () => {
@@ -119,4 +121,71 @@ test('diffDB: an unknown price on either side is not a price change', () => {
   diffDB(prev, next);
   assert.equal(next.C[0].ch, 'same');
   assert.equal(next.C[1].ch, 'same');
+});
+
+test('classify: real BMW option names', () => {
+  const cases = [
+    ['17" LAW Y-spoke style 971', 'Ratai ir padangos'],
+    ['22" dvisp. M lengv. lyd. dvisp. ratl. V-spoke 747 M / su skirtingo pločio pad.', 'Ratai ir padangos'],
+    ['Fineline Black fine-wood with high-gloss metal effect apdaila', 'Sėdynės ir salonas'],
+    ['M Alcantara antracito spalvos lubø apdaila', 'Sėdynės ir salonas'],
+    ["'Steptronic' sportinė automatinė pavarų dėžė su dviguba sankaba", 'Važiuoklė ir pavarų dėžė'],
+    ['Adaptyvioji M serijos 2 ašių pneumatinė pakaba', 'Važiuoklė ir pavarų dėžė'],
+    ['M Sport stabdžiai, blizgios raudonos spalvos st. apkabos', 'Važiuoklė ir pavarų dėžė'],
+    ['BMW Live Cockpit Professional', 'Multimedija ir ryšys'],
+    ['Pagalbos skambutis', 'Multimedija ir ryšys'],
+    ['Active Guard Plus apsaugos sistema', 'Asistentai ir parkavimas'],
+    ['M Shadowline blizgi apdaila', 'Eksterjeras ir dizainas'],
+    ['Galinių šoninių langų užolaidėlės', 'Stiklai ir stogas'],
+    ['AC kintamosios srovės įkrovimas Plus', 'Įkrovimas (EV / PHEV)'],
+    ['Automatinės durelės', 'Priekaba, durys, krovinys'],
+    ['Papildoma informacija ant COC', 'Garantija, kaina, administracinės žymos']
+  ];
+  for (const [label, want] of cases) assert.equal(CATS[classify(label)], want, label);
+});
+
+test('buildDB: standard equipment and list price before discount', () => {
+  const db = buildDB([
+    { id: 'a', price: 32700, priceOld: 46920, opts: ['Pagalbos skambutis', 'Inovacijų paketas'], std: ['Pagalbos skambutis'] },
+    { id: 'b', price: 50000, priceOld: 50000, opts: ['Inovacijų paketas'] },
+    { id: 'c', price: null, priceOld: 40000, opts: [] }
+  ]);
+  const std = db.O.findIndex((o) => o.l === 'Pagalbos skambutis');
+  assert.deepEqual(db.C[0].s, [std]);
+  assert.equal(db.C[1].s, undefined);
+  assert.equal(db.C[0].po, 46920);
+  assert.equal(db.C[1].po, undefined); // not higher than the price -> no strike-through
+  assert.equal(db.C[2].po, undefined); // no price to compare with
+});
+
+test('bmwCar: maps a real store API car (trimmed) to the common format', () => {
+  const { bmwCar } = require('../sites.js');
+  const { car, lang } = require('./fixtures/bmw-car.json');
+  const c = bmwCar(car, lang);
+  assert.equal(c.id, '1b31a4f23c784d5b162a3066fa9aaf4f');
+  assert.equal(c.vin, 'WBA81GE0X07W42604');
+  assert.equal(c.model, 'BMW 1 serija');
+  assert.equal(c.title, 'BMW 120');
+  assert.equal(c.price, 32700);       // special price
+  assert.equal(c.priceOld, 46920);    // list price
+  assert.equal(c.fu, 'Benzinas');
+  assert.equal(c.gb, 'Automatinė');
+  assert.equal(c.pw, '170 AG (125 kW)');
+  assert.equal(c.desc, 'sDrive · 5.4 l/100 km');
+  assert.equal(c.col, 'Alpine White balta');
+  assert.equal(c.int, 'Econeer dvispalivis Blue');
+  assert.equal(c.dealer, 'Inchcape Auto');
+  assert.match(c.img, /^https:\/\/cosy\.bmwgroup\.com\//); // the "small" thumbnail, not the exterior shot
+  // colour and upholstery are not equipment options
+  assert.ok(!c.opts.includes('Alpine White balta') && !c.opts.includes('Econeer dvispalivis Blue'));
+  assert.equal(c.opts.length, 6);
+  assert.deepEqual(c.std, ['Pagalbos skambutis', "'Steptronic' sportinė automatinė pavarų dėžė su dviguba sankaba", '17" LAW Y-spoke style 971']);
+});
+
+test('bmwCar: no special price -> list price, nothing struck through', () => {
+  const { bmwCar } = require('../sites.js');
+  const { car, lang } = require('./fixtures/bmw-car.json');
+  const c = bmwCar(Object.assign({}, car, { custom_fields: {} }), lang);
+  assert.equal(c.price, 46920);
+  assert.equal(c.priceOld, null);
 });

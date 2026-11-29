@@ -1,0 +1,111 @@
+{
+ "car": {
+  "uid": "1b31a4f23c784d5b162a3066fa9aaf4f",
+  "vin": "WBA81GE0X07W42604",
+  "fuel": "GASOLINE",
+  "drive": "front",
+  "transmission": "AUTOMATIC",
+  "power": 170,
+  "consumption": 5.4,
+  "price_total": 46920,
+  "custom_fields": {
+   "special_price": 32700
+  },
+  "year": 0,
+  "model": {
+   "name": "120",
+   "series_name": "BMW 1 serija"
+  },
+  "color": {
+   "name": "Alpine White balta"
+  },
+  "upholstery": {
+   "name": "Econeer dvispalivis Blue"
+  },
+  "location": {
+   "name": "Inchcape Auto"
+  },
+  "images": [
+   {
+    "type": "small",
+    "url": "https://cosy.bmwgroup.com/ministorene/cosySec?COSY-EU-100-7331c9Nv2Z7d5yKlHS9P3AKWL2Jei1lNsgpnjJPqdvQFD%250Jx2YI2SiEhoNHCNOwox0KE%25poKGKXcCyHSfWQWTC%25V1PaP3MfNEbnbHT10s9O9CJE4riIn4uscZwBO24rxRteIckZ857MBvIRUgChe2D5GvloVqjgp2XHNrDv6jQ%2505c2YDafvR6jmqn12mUDyLOEjy5qTJIsDTKL3uBrq6JJdSeZLC3uzVMRJGjSkNh5utTVA0ogsA3NF4HvrGA0Kc%252Zq84WxfjRifcP81D5w3xbUEqgtz89GsLvcAUiprJyDKGw6ZuTNPptYRS3Xx67m5VdQoYCygNzd2mlTv0keHyX324AbMTQdjcett3azDxzWAdnkq8kpHzOALUAwpkIFJGFHrABKupKY1FeWS6WmDKMPVYPegWhc9uvFtuNoEiyAInuuTcCptvYaSwN65eOgGd4WsKmUGpc1QuHAp3ERtXD3gpnK9sz19mrnZlZyHVo71guscCZzL1WJ3P672NoKGTAMsnvzqc1QD%2506JdoU2UfbYGTQLbuE0wsP05cYrVdnu3xFdmzL1VUDyeJkgoKG%25rac6ZHWb9"
+   },
+   {
+    "type": "exterior",
+    "url": "https://example.invalid/ext.jpg"
+   }
+  ],
+  "options": [
+   {
+    "name": "Inovacijų paketas",
+    "type": "PACKAGE",
+    "pivot": {
+     "standard": 0
+    }
+   },
+   {
+    "name": "Parkavimo asistentas Plus",
+    "type": "OPTION",
+    "pivot": {
+     "standard": 0
+    }
+   },
+   {
+    "name": "Belaidis išmaniųjų telefonų įkroviklis",
+    "type": "OPTION",
+    "pivot": {
+     "standard": 0
+    }
+   },
+   {
+    "name": "Econeer dvispalivis Blue",
+    "type": "UPHOLSTERY",
+    "pivot": {
+     "standard": 0
+    }
+   },
+   {
+    "name": "Pagalbos skambutis",
+    "type": "OPTION",
+    "pivot": {
+     "standard": 1
+    }
+   },
+   {
+    "name": "'Steptronic' sportinė automatinė pavarų dėžė su dviguba sankaba",
+    "type": "OPTION",
+    "pivot": {
+     "standard": 1
+    }
+   },
+   {
+    "name": "17\" LAW Y-spoke style 971",
+    "type": "RIM",
+    "pivot": {
+     "standard": 1
+    }
+   },
+   {
+    "name": "Alpine White balta",
+    "type": "COLOR",
+    "pivot": {
+     "standard": 0
+    }
+   }
+  ]
+ },
+ "lang": {
+  "vehicle_specs_drive_rear": "sDrive",
+  "vehicle_specs_fuel_type_DIESEL_HYBRID": "Dyzelinas",
+  "vehicle_specs_drive_front": "sDrive",
+  "vehicle_specs_transmission_automatic": "Automatinė",
+  "vehicle_specs_fuel_type_petrol": "Benzinas",
+  "vehicle_specs_fuel_type_ELECTRIC": "Elektrinė pavara",
+  "vehicle_specs_transmission_other": "Kita",
+  "vehicle_specs_drive_all wheel": "xDrive",
+  "vehicle_specs_fuel_type_GASOLINE": "Benzinas",
+  "vehicle_specs_transmission_manual": "Mechaninė",
+  "vehicle_specs_fuel_type_GASOLINE_HYBRID": "PHEV",
+  "vehicle_specs_fuel_type_DIESEL": "Dyzelinas"
+ }
+}

@@ -1,4 +1,4 @@
-# Sandėlio automobilių įrangos filtras (Chrome plėtinys)
+# Sandėlio automobilių įrangos filtras (Chrome plėtinys): VW, Audi, BMW
 
 Filtras sandėlio automobiliams pagal **papildomą įrangą** (autonominis šildymas,
 sėdynių paketai, stoglangis ir t. t.), su IR / ARBA režimu ir skaičiais, kurie
@@ -10,6 +10,7 @@ Palaikomos svetainės:
 |---|---|
 | https://stock.volkswagenbaltic.eu/lt | Volkswagen sandėlis (visi Lietuvos salonai) |
 | https://stock.audi.lt/lt | Audi e-parduotuvė (nauji Audi salonuose) |
+| https://www.bmw.lt/lt/topics/offers-and-services/bmw-online-store.html | BMW Online Store (duomenys imami iš įterptos parduotuvės bmwstore-lt.quadratura.se) |
 
 ## Įdiegimas
 
@@ -24,10 +25,11 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 
 - Atidarykite vieną iš svetainių – apačioje dešinėje atsiras mygtukas
   **„🔍 Detalus įrangos filtras“**. Arba spauskite plėtinio piktogramą.
-- Filtro viršuje galima persijungti tarp **Volkswagen** ir **Audi**.
+- Filtro viršuje galima persijungti tarp **Volkswagen**, **Audi** ir **BMW**.
 - Pirmą kartą filtras nuskaito visus automobilius ir išsaugo kopiją
   (VW ~2–3 min., Audi ~4–5 min. – Audi svetainė blokuoja per greitas užklausas,
-  todėl skaitoma lėčiau). Vėliau atsidaro iš karto.
+  todėl skaitoma lėčiau; BMW – kelios sekundės, nes visa įranga gaunama kartu su sąrašu).
+  Vėliau atsidaro iš karto.
 - **⟳ Atnaujinti duomenis** – iš naujo nuskaito sandėlį. Jei nepavyksta, išsaugoti duomenys lieka
   nepakeisti (mygtukas „Grįžti prie išsaugotų duomenų“).
 - Automobiliai, kurių įrangos nepavyko nuskaityti net pakartojus, pažymimi **⚠ Įranga nenuskaityta**
@@ -48,15 +50,16 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 | `hosts.js` | Vienintelis domenų → svetainių sąrašas (naudoja visi kiti failai) |
 | `background.js` | Atidaro filtro skirtuką paspaudus piktogramą ar mygtuką |
 | `content.js` | Prideda mygtuką sandėlio puslapiuose |
-| `sites.js` | Kiekvienos svetainės nuskaitymas (VW, Audi) į bendrą formatą |
+| `sites.js` | Kiekvienos svetainės nuskaitymas (VW, Audi, BMW) į bendrą formatą |
 | `scraper.js` | Duomenų bazės sudarymas, įrangos skirstymas į kategorijas, palyginimas su ankstesniu nuskaitymu |
 | `filter.html`, `filter.css`, `filter.js` | Filtro sąsaja |
 | `icons/` | Plėtinio piktogramos |
-| `tests/` | `scraper.js` testai: `npm test` (Node 18+) |
+| `tests/` | Testai (kategorijos, duomenų bazė, pokyčiai, BMW duomenų skaitymas): `npm test` (Node 18+) |
 
 ## Pastabos
 
-- Rodoma tik papildoma (užsakyta) įranga – standartinės komplektacijos svetainės neskelbia.
+- VW ir Audi rodoma tik papildoma (užsakyta) įranga – standartinės komplektacijos šios svetainės neskelbia.
+  BMW rodoma visa įranga, standartinė pažymėta **std.**; kur yra speciali kaina, šalia perbraukta kaina be nuolaidos.
 - Naujai svetainei pridėti reikia aprašo `sites.js` faile ir domeno `hosts.js` bei `manifest.json` failuose.
 - Pakeitus kategorijų taisykles `scraper.js`, paleiskite `npm test`.
 - Jei svetainė pakeis struktūrą, nuskaitymą reikės pataisyti `sites.js`.

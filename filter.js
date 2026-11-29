@@ -10,6 +10,9 @@
   const PAGE = 60;
 
   document.title = SITE.name + ' sandėlis – detalus įrangos filtras';
+  $('eqnote').innerHTML = SITE.hasStandard
+    ? 'Rodoma <b>visa</b> įranga, kaip ją skelbia ' + SITE.name + ': ir papildoma, ir standartinė (pažymėta „std.“).'
+    : 'Rodoma tik <b>papildoma</b> (užsakyta) įranga – standartinės komplektacijos įrangos puslapis neskelbia.';
   $('title').textContent = SITE.name + ' sandėlis – detalus įrangos filtras';
   $('sites').innerHTML = Object.values(SITES).map((s) =>
     '<a href="filter.html?site=' + s.id + '"' + (s.id === SITE.id ? ' class="on" aria-current="page"' : '') + '>' + s.name + '</a>').join('');
@@ -103,6 +106,8 @@
       if (!(c.p > 0)) c.p = null; // older cached databases stored a missing price as 0
       c._o = {};
       c.o.forEach((i) => { c._o[i] = 1; });
+      c._s = {};
+      (c.s || []).forEach((i) => { c._s[i] = 1; }); // standard equipment (BMW only)
       c._n = norm([c.t, c.m, c.d, c.tr, c.col, c.vin, c.dl, c.pw].join(' '));
       c.chg = DB.prev ? CHG[c.ch] || '' : '';
       byId.set(String(c.id), c);
@@ -210,11 +215,12 @@
       return '<div class="car' + (inCmp ? ' incmp' : '') + '">' + (c.img ? '<img loading="lazy" src="' + esc(c.img) + '" alt="">' : '') +
         '<div class="b">' + (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '') +
         '<h3>' + esc(c.t) + '</h3><div class="d">' + esc(c.d) + (c.pw ? ' · ' + esc(c.pw) : '') + '</div>' +
-        '<div class="p' + (c.p == null ? ' none' : '') + '">' + fmt(c.p) + '</div>' +
-        '<div class="meta">' + esc([c.col, c.yr !== 'Nenurodyta' ? c.yr : '', c.dl, c.av].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="p' + (c.p == null ? ' none' : '') + '">' + fmt(c.p) + (c.po ? ' <s class="po" title="Kaina be nuolaidos">' + fmt(c.po) + '</s>' : '') + '</div>' +
+        '<div class="meta">' + esc([c.col, c.yr, c.dl, c.av].filter((v) => v && v !== 'Nenurodyta').join(' · ')) + '</div>' +
         (hit.length ? '<div class="chips">' + hit.map((i) => '<span class="chip plain">✓ ' + esc(O[i].l) + '</span>').join('') + '</div>' : '') +
-        (c.f ? '' : '<details><summary>Visa papildoma įranga (' + c.o.length + ')</summary><ul>' +
-          hit.concat(rest).map((i) => '<li' + (sel[i] ? ' class="h"' : '') + ' title="' + esc(O[i].x) + '">' + esc(O[i].l) + '</li>').join('') +
+        (c.f ? '' : '<details><summary>' + (SITE.hasStandard ? 'Visa įranga (' + c.o.length + ', iš jų standartinė ' + (c.s || []).length + ')'
+          : 'Visa papildoma įranga (' + c.o.length + ')') + '</summary><ul>' +
+          hit.concat(rest).map((i) => '<li' + (sel[i] ? ' class="h"' : '') + ' title="' + esc(O[i].x) + '">' + esc(O[i].l) + (c._s[i] ? ' <span class="std">std.</span>' : '') + '</li>').join('') +
           '</ul></details>') +
         '<div class="meta" style="margin-top:auto;padding-top:6px">' + (c.vin ? 'VIN ' + esc(c.vin) + ' · ' : '') +
         (c.fs && DB.prev ? 'matomas nuo ' + esc(fmtDate(c.fs, false)) + ' · ' : '') +
@@ -289,8 +295,8 @@
       const rows = [...all].map((i) => O[i])
         .filter((o) => !onlyDiff || !known.every((c) => c._o[o.i]))
         .sort((a, b) => a.c - b.c || a.l.localeCompare(b.l, 'lt'));
-      const cell = (c, o) => (c.f ? '<td class="q" title="Įranga nenuskaityta">?</td>' : c._o[o.i] ? '<td class="y">✓</td>' : '<td class="n">–</td>');
-      const facts = [['Kaina', (c) => fmt(c.p)], ['Variklis', (c) => [c.d, c.pw].filter(Boolean).join(' · ')], ['Komplektacija', (c) => c.tr],
+      const cell = (c, o) => (c.f ? '<td class="q" title="Įranga nenuskaityta">?</td>' : c._o[o.i] ? '<td class="y">✓' + (c._s[o.i] ? ' <span class="std">std.</span>' : '') + '</td>' : '<td class="n">–</td>');
+      const facts = [['Kaina', (c) => fmt(c.p) + (c.po ? ' (be nuolaidos ' + fmt(c.po) + ')' : '')], ['Variklis', (c) => [c.d, c.pw].filter(Boolean).join(' · ')], ['Komplektacija', (c) => c.tr],
         ['Pavarų dėžė', (c) => c.gb], ['Spalva', (c) => c.col], ['Interjeras', (c) => c.int], ['Metai', (c) => c.yr],
         ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.av], ['Papildomos įrangos', (c) => (c.f ? '?' : c.o.length)]];
       let h = '<thead><tr><th></th>' + cars.map((c) => '<th><div class="ct">' + esc(c.t) + '</div>' +
@@ -339,12 +345,12 @@
 
     // ---------- CSV export (Excel-friendly: BOM, ";" separator) ----------
     $('csv').onclick = () => {
-      const cols = [['Modelis', (c) => c.m], ['Pavadinimas', (c) => c.t], ['Aprašymas', (c) => c.d], ['Kaina €', (c) => c.p],
+      const cols = [['Modelis', (c) => c.m], ['Pavadinimas', (c) => c.t], ['Aprašymas', (c) => c.d], ['Kaina €', (c) => c.p], ['Kaina be nuolaidos €', (c) => c.po],
         ['Ankstesnė kaina €', (c) => c.pp], ['Pokytis', (c) => c.chg], ['Degalai', (c) => c.fu], ['Komplektacija', (c) => c.tr],
         ['Galia', (c) => c.pw], ['Pavarų dėžė', (c) => c.gb], ['Metai', (c) => c.yr], ['Spalva', (c) => c.col],
         ['Interjeras', (c) => c.int], ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.av], ['VIN', (c) => c.vin],
         ['Pirmą kartą matytas', (c) => String(c.fs || '').slice(0, 10)], ['Nuoroda', (c) => SITE.carUrl(c.id)],
-        ['Papildoma įranga', (c) => (c.f ? 'NENUSKAITYTA' : c.o.map((i) => O[i].l).join(' | '))]];
+        [SITE.hasStandard ? 'Įranga' : 'Papildoma įranga', (c) => (c.f ? 'NENUSKAITYTA' : c.o.map((i) => O[i].l + (c._s[i] ? ' (std.)' : '')).join(' | '))]];
       // Scraped text could start with = + - @ (tab/CR) and run as a spreadsheet formula
       // when opened in Excel, so such text gets a leading '. Numbers (prices) stay as they are.
       const q = (v) => {

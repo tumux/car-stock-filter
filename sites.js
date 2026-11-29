@@ -1,7 +1,10 @@
 // Per-site scrapers. Each returns cars in one common raw format:
-// { id, model, title, desc, img, price (number|null), fu, tr, pw, gb, yr, col, int, vin, dealer, avail, opts: [], fail? }
+// { id, model, title, desc, img, price (number|null), priceOld?, fu, tr, pw, gb, yr, col, int, vin, dealer, avail,
+//   opts: [], std?: [], fail? }
+// `priceOld` is the list price when a lower campaign/special price is shown; `std` lists the opts
+// the site marks as standard equipment (only BMW publishes that).
 // `fail: true` means the car's equipment page could not be read even after a retry pass.
-(function () {
+(function (root) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const parse = (html) => new DOMParser().parseFromString(html || '', 'text/html');
   const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -10,11 +13,11 @@
   // Fetches url with retries and backoff. read(response) turns the response into a value;
   // ok(value) says whether it is usable. stock.audi.lt rate-limits bursts: it then answers
   // HTTP 403 with an empty result, so we back off and retry.
-  async function getWithRetry(url, read, ok, headers) {
+  async function getWithRetry(url, read, ok, init) {
     let lastErr;
     for (let a = 0; a < 6; a++) {
       try {
-        const r = await fetch(url, { headers: headers || {}, credentials: 'include' });
+        const r = await fetch(url, Object.assign({ credentials: 'include' }, init));
         const v = await read(r);
         // With a predicate the body decides (the sites sometimes send a full body with a
         // non-200 status, and a 200 with an empty body when throttling); otherwise the status does.
@@ -24,10 +27,12 @@
     }
     throw lastErr;
   }
-  const getJSON = (url, ok) => getWithRetry(url, async (r) => {
+  const readJSON = async (r) => {
     const t = await r.text();
     try { return JSON.parse(t); } catch (e) { throw new Error('HTTP ' + r.status + ' (ne JSON)'); }
-  }, ok, { 'X-Requested-With': 'XMLHttpRequest' });
+  };
+  const getJSON = (url, ok) => getWithRetry(url, readJSON, ok, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+  const postJSON = (url, body, ok) => getWithRetry(url, readJSON, ok, { method: 'POST', body });
   const getHTML = (url, ok) => getWithRetry(url, async (r) => parse(await r.text()), ok);
 
   // Runs fn over items with a few parallel workers, reporting progress. Returns failed items.
@@ -176,6 +181,7 @@
               id, vin: id, model: m.name, title: h5 ? clean(h5.textContent) : m.name, desc,
               img: abs(AUDI_BASE, img && (img.getAttribute('src') || img.getAttribute('data-src'))),
               price: num(camp ? camp.textContent : reg ? reg.textContent : ''),
+              priceOld: camp && reg ? num(reg.textContent) : null,
               fu: (parts[0] || '').replace(/^[\d.,]+\s*l\s*/i, '').replace(/^./, (c) => c.toUpperCase()),
               pw: parts.find((p) => /AG|kW/i.test(p)) || '',
               gb: parts.find((p) => /tronic|automat|mechan|dsg/i.test(p)) || '',
@@ -199,5 +205,77 @@
     }
   };
 
-  self.VWSITES = { vw, audi };
-})();
+  // ---------------- BMW ----------------
+  // bmw.lt only embeds the store in an iframe; the store itself (Quadratura) has a JSON API
+  // that returns every car with its full equipment list, so no per-car requests are needed.
+  // Unlike VW/Audi it also marks which items are standard equipment (pivot.standard).
+  const BMW_API = 'https://bmwstore-lt.quadratura.se';
+  const BMW_SKIP_TYPES = ['COLOR', 'UPHOLSTERY']; // shown as the car's colour / interior instead
+
+  // Maps one API car to the common raw format. `lang` is the store's own label file
+  // (/api/resources/lang/lt); like the store, an untranslated code is shown as-is.
+  function bmwCar(c, lang) {
+    const t = (key, code) => (code == null || code === '' ? '' : lang[key + code] || String(code));
+    const opts = (c.options || []).filter((o) => BMW_SKIP_TYPES.indexOf(o.type) < 0);
+    const special = c.custom_fields && +c.custom_fields.special_price;
+    const small = (c.images || []).find((i) => i.type === 'small'); // list thumbnail; every car has one
+    const hp = +c.power || 0;
+    return {
+      id: c.uid, vin: c.vin || '',
+      model: (c.model && c.model.series_name) || 'BMW',
+      title: 'BMW ' + ((c.model && c.model.name) || ''),
+      desc: [t('vehicle_specs_drive_', c.drive), c.consumption ? c.consumption + ' l/100 km' : ''].filter(Boolean).join(' · '),
+      img: small ? small.url : '',
+      price: special > 0 ? special : (+c.price_total || null),
+      priceOld: special > 0 && +c.price_total > special ? +c.price_total : null,
+      fu: t('vehicle_specs_fuel_type_', c.fuel),
+      gb: t('vehicle_specs_transmission_', c.transmission && String(c.transmission).toLowerCase()),
+      pw: hp ? hp + ' AG (' + Math.round(hp * 0.7355) + ' kW)' : '',
+      yr: c.year ? String(c.year) : '',
+      col: (c.color && c.color.name) || '', int: (c.upholstery && c.upholstery.name) || '',
+      dealer: (c.location && c.location.name) || '',
+      opts: opts.map((o) => clean(o.name)).filter(Boolean),
+      std: opts.filter((o) => o.pivot && +o.pivot.standard === 1).map((o) => clean(o.name)).filter(Boolean)
+    };
+  }
+
+  const bmw = {
+    id: 'bmw',
+    name: 'BMW',
+    base: BMW_API,
+    storeKey: 'vwsf_db_bmw',
+    hasStandard: true,
+    carUrl: (id) => BMW_API + '/offers/' + encodeURIComponent(id),
+    async scrape(onProgress) {
+      onProgress('Kraunami BMW nustatymai…', 0);
+      const filter = await getJSON(BMW_API + '/api/resources/filter-defaults', (x) => x && Array.isArray(x.price_total));
+      const lang = await getJSON(BMW_API + '/api/resources/lang/lt', (x) => x && typeof x === 'object' && !Array.isArray(x));
+      const cars = [], seen = new Set();
+      let off = 0, total = Infinity, guard = 0;
+      while (off < total && guard++ < 100) {
+        const fd = new FormData();
+        fd.append('filter', JSON.stringify(filter));
+        fd.append('sort', '{}');
+        fd.append('offset', String(off));
+        fd.append('limit', '30');
+        const j = await postJSON(BMW_API + '/api/resources/cars', fd, (x) => x && Array.isArray(x.cars) && typeof x.total === 'number');
+        total = j.total;
+        if (!j.cars.length) break;
+        for (const c of j.cars) {
+          if (!c.uid || seen.has(c.uid)) continue;
+          seen.add(c.uid);
+          cars.push(bmwCar(c, lang));
+        }
+        off += j.cars.length;
+        onProgress('Automobiliai: ' + cars.length + ' / ' + total, Math.min(cars.length / total, 1));
+        await sleep(300);
+      }
+      // Paging without a stable sort could skip cars; never save a silently incomplete list.
+      if (cars.length !== total) throw new Error('gauta ' + cars.length + ' iš ' + total + ' BMW automobilių – bandykite dar kartą');
+      return { cars, errors: 0 };
+    }
+  };
+
+  root.VWSITES = { vw, audi, bmw };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar };
+})(typeof self !== 'undefined' ? self : globalThis);

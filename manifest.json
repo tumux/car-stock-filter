@@ -1,21 +1,46 @@
 {
   "manifest_version": 3,
-  "name": "Sandėlio automobilių įrangos filtras (VW, Audi)",
-  "version": "1.2.0",
-  "description": "Detalus filtras pagal papildomą įrangą VW (stock.volkswagenbaltic.eu) ir Audi (stock.audi.lt) sandėlio automobiliams.",
+  "name": "Sandėlio automobilių įrangos filtras (VW, Audi, BMW)",
+  "version": "1.3.0",
+  "description": "Detalus filtras pagal įrangą VW (stock.volkswagenbaltic.eu), Audi (stock.audi.lt) ir BMW (bmw.lt online store) sandėlio automobiliams.",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "unlimitedStorage"],
-  "host_permissions": ["https://stock.volkswagenbaltic.eu/*", "https://stock.audi.lt/*"],
-  "background": { "service_worker": "background.js" },
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://stock.volkswagenbaltic.eu/*",
+    "https://stock.audi.lt/*",
+    "https://bmwstore-lt.quadratura.se/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_title": "Atidaryti detalų įrangos filtrą",
-    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "content_scripts": [
     {
-      "matches": ["https://stock.volkswagenbaltic.eu/*", "https://stock.audi.lt/*"],
-      "js": ["hosts.js", "content.js"],
+      "matches": [
+        "https://stock.volkswagenbaltic.eu/*",
+        "https://stock.audi.lt/*",
+        "https://www.bmw.lt/lt/topics/offers-and-services/bmw-online-store.html*",
+        "https://bmwstore-lt.quadratura.se/*"
+      ],
+      "js": [
+        "hosts.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]
