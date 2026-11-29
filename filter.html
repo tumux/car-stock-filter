@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VW sandėlis – detalus įrangos filtras</title>
+<link rel="stylesheet" href="filter.css">
+</head>
+<body>
+<header>
+  <nav id="sites"></nav>
+  <h1 id="title">Sandėlio filtras</h1>
+  <small id="info">Kraunama…</small>
+  <span style="flex:1"></span>
+  <button id="refresh" title="Iš naujo nuskaityti visus sandėlio automobilius">⟳ Atnaujinti duomenis</button>
+</header>
+
+<div id="loading" hidden>
+  <div class="lbox">
+    <div id="ltext">Nuskaitomi automobiliai…</div>
+    <div class="pbar"><div id="pfill"></div></div>
+    <div class="note">Pirmą kartą užtrunka ~2–6 min. Vėliau duomenys rodomi iš karto iš išsaugotos kopijos.</div>
+  </div>
+</div>
+
+<div id="app" hidden>
+<aside>
+  <h2 style="margin-top:0">Papildoma įranga</h2>
+  <input type="text" id="oq" placeholder="Ieškoti įrangos, pvz. sildy, sedyn, stoglang…">
+  <div class="seg">
+    <button id="mAll" class="on" title="Automobilis turi turėti VISAS pažymėtas opcijas">Visos pažymėtos (IR)</button>
+    <button id="mAny" title="Pakanka BENT VIENOS pažymėtos opcijos">Bent viena (ARBA)</button>
+  </div>
+  <div class="row"><button id="pick">Pažymėti visas rastas</button><button id="clr">Išvalyti įrangą</button></div>
+  <div class="chips" id="selchips"></div>
+  <div id="olist"></div>
+  <div class="note">Rodoma tik <b>papildoma</b> (užsakyta) įranga – standartinės komplektacijos įrangos puslapis neskelbia.
+    Skaičiai atsinaujina po kiekvieno paspaudimo. IR režimu – kiek iš dabar rodomų automobilių dar turi tą opciją
+    (kurių nebeturi nė vienas – paslepiamos). ARBA režimu – kiek automobilių ją turi pagal pagrindinius filtrus.</div>
+
+  <h2>Pagrindiniai filtrai</h2>
+  <input type="text" id="q" placeholder="Modelis, variklis, spalva, VIN…">
+  <div class="row" style="margin:8px 0">
+    <input type="number" id="pmin" placeholder="Kaina nuo €" step="1000">
+    <input type="number" id="pmax" placeholder="iki €" step="1000">
+  </div>
+  <div id="facets"></div>
+  <div style="margin-top:10px"><button id="reset">Išvalyti viską</button></div>
+</aside>
+<main>
+  <div class="bar">
+    <b id="cnt"></b><span style="flex:1"></span>
+    <label>Rikiuoti:
+      <select id="sort">
+        <option value="p1">Kaina ↑</option>
+        <option value="p2">Kaina ↓</option>
+        <option value="o2">Daugiausia įrangos</option>
+        <option value="m">Modelis</option>
+      </select>
+    </label>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div style="text-align:center;margin:18px"><button id="more" hidden>Rodyti daugiau</button></div>
+</main>
+</div>
+<script src="sites.js"></script>
+<script src="scraper.js"></script>
+<script src="filter.js"></script>
+</body>
+</html>

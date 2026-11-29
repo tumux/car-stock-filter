@@ -1,0 +1,183 @@
+// Per-site scrapers. Each returns cars in one common raw format:
+// { id, model, title, desc, img, price, fu, tr, pw, gb, yr, col, int, vin, dealer, avail, opts: [] }
+(function () {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const P = new DOMParser();
+  const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const abs = (base, src) => (!src ? '' : /^https?:/.test(src) ? src : base + (src.startsWith('/') ? '' : '/') + src);
+
+  // ok(json) says whether the answer is usable. stock.audi.lt rate-limits bursts:
+  // it then answers HTTP 403 with an empty result, so we back off and retry.
+  async function getJSON(url, ok) {
+    let lastErr;
+    for (let a = 0; a < 6; a++) {
+      try {
+        const r = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'include' });
+        const t = await r.text();
+        let j;
+        try { j = JSON.parse(t); } catch (e) { throw new Error('HTTP ' + r.status); }
+        if (r.ok || !ok || ok(j)) return j;
+        throw new Error('HTTP ' + r.status);
+      } catch (e) { lastErr = e; await sleep(a < 2 ? 1000 * (a + 1) : 4000 * a); }
+    }
+    throw lastErr;
+  }
+
+  // Runs fn over items with a few parallel workers, reporting progress.
+  async function pool(items, fn, onStep, workers = 5, gap = 60) {
+    let i = 0, done = 0;
+    const errors = [];
+    const worker = async () => {
+      while (i < items.length) {
+        const it = items[i++];
+        try { await fn(it); } catch (e) { errors.push(it.id); it.opts = it.opts || []; }
+        done++;
+        onStep && onStep(done);
+        await sleep(gap);
+      }
+    };
+    await Promise.all(Array.from({ length: workers }, worker));
+    return errors;
+  }
+
+  const lines = (html) => {
+    const d = P.parseFromString(html || '', 'text/html');
+    d.querySelectorAll('script,style,svg').forEach((e) => e.remove());
+    return { d, L: d.body.textContent.split('\n').map((s) => s.trim()).filter(Boolean) };
+  };
+  const after = (L, label) => { const i = L.indexOf(label); return i >= 0 && L[i + 1] ? L[i + 1] : ''; };
+
+  // ---------------- Volkswagen ----------------
+  const VW_BASE = 'https://stock.volkswagenbaltic.eu';
+  const vw = {
+    id: 'vw',
+    name: 'Volkswagen',
+    base: VW_BASE,
+    storeKey: 'vwsf_db',
+    carUrl: (id) => VW_BASE + '/lt?car_id=' + encodeURIComponent(id),
+    async scrape(onProgress) {
+      const cars = [], seen = new Set();
+      let off = 0, cc = Infinity, guard = 0;
+      while (off < cc && guard++ < 200) {
+        const j = await getJSON(VW_BASE + '/lt/actions/loadcars?offset=' + off);
+        cc = j.cc;
+        const d = P.parseFromString(j.body_html, 'text/html');
+        const ws = [...d.querySelectorAll('.car-wrapper')];
+        if (!ws.length) break;
+        for (const w of ws) {
+          const t = w.querySelector('[data-url*="overlay"]');
+          if (!t) continue;
+          const id = t.getAttribute('data-url').split('/').pop().split('?')[0];
+          if (seen.has(id)) continue;
+          seen.add(id);
+          const h3 = w.querySelector('h3');
+          const oc = (h3 || t).getAttribute('onclick') || '';
+          const img = w.querySelector('img');
+          const pr = w.querySelector('[data-price]');
+          const det = [...w.querySelectorAll('.details .row div div')].map((e) => clean(e.textContent)).filter(Boolean);
+          cars.push({
+            id, model: h3 ? clean(h3.textContent) : '', title: h3 ? clean(h3.textContent) : '',
+            desc: (oc.match(/Stock>Car \| ([^']*)'/) || [])[1] || '',
+            img: abs(VW_BASE, img && img.getAttribute('src')),
+            price: pr ? +pr.getAttribute('data-price') : 0,
+            fu: det[0] || '', tr: det[1] || '', pw: det[2] || ''
+          });
+        }
+        off = j.offset > off ? j.offset : off + ws.length;
+        onProgress('Automobilių sąrašas: ' + cars.length + ' / ' + cc, cars.length / cc * 0.15);
+      }
+      const errors = await pool(cars, async (c) => {
+        const j = await getJSON(VW_BASE + '/lt/actions/overlay/' + c.id);
+        const { d, L } = lines(j.info_tab_html);
+        const eq = d.querySelector('.car-equipment__value');
+        c.opts = eq ? [...eq.querySelectorAll('.li')].map((e) => clean(e.textContent)).filter(Boolean) : [];
+        const dd = d.querySelector('.js-dealer-details');
+        if (dd) {
+          const h5 = dd.querySelector('h5');
+          c.dealer = h5 ? clean(h5.textContent) : '';
+          c.avail = ([...dd.querySelectorAll('p')].map((p) => clean(p.textContent))[1]) || '';
+        }
+        const si = L.indexOf('Santrauka');
+        if (si >= 2) c.title = L[si - 2];
+        if (si >= 0) {
+          const S = L.slice(si, si + 20);
+          c.col = after(S, 'Spalva'); c.int = after(S, 'Interjeras'); c.yr = after(S, 'Metai');
+          c.gb = after(S, 'Pavarų dėžė'); c.vin = after(S, 'VIN kodas');
+        }
+      }, (n) => onProgress('Įranga: ' + n + ' / ' + cars.length, 0.15 + n / cars.length * 0.85));
+      return { cars, errors };
+    }
+  };
+
+  // ---------------- Audi ----------------
+  const AUDI_BASE = 'https://stock.audi.lt';
+  const AUDI_Q = '&dealer_id=&classification_id=&fuel=&price_min=0&price_max=1000000&order=price_asc';
+  const AUDI_GAP = 700; // ms between requests – the site blocks fast bursts
+  const num = (s) => +String(s || '').replace(/[^\d]/g, '') || 0;
+  const audi = {
+    id: 'audi',
+    name: 'Audi',
+    base: AUDI_BASE,
+    storeKey: 'vwsf_db_audi',
+    carUrl: (id) => AUDI_BASE + '/lt?car_id=' + encodeURIComponent(id),
+    async scrape(onProgress) {
+      const home = P.parseFromString(await (await fetch(AUDI_BASE + '/lt', { credentials: 'include' })).text(), 'text/html');
+      const models = [...home.querySelectorAll('.js-load-model[data-id]')].map((e) => ({
+        id: e.getAttribute('data-id'),
+        name: clean(e.getAttribute('data-name') || '').replace(/^Audi\s+Audi\b/i, 'Audi'),
+        n: +((clean(e.textContent).match(/\((\d+)\)/) || [])[1] || 0)
+      }));
+      if (!models.length) throw new Error('nerastas modelių sąrašas');
+      const total = models.reduce((s, m) => s + m.n, 0) || 1;
+      const cars = [], seen = new Set();
+      for (const m of models) {
+        let off = 0, guard = 0;
+        while (guard++ < 50) {
+          const j = await getJSON(AUDI_BASE + '/lt/actions/loadcars?offset=' + off + '&model_id=' + m.id + AUDI_Q,
+            (x) => /model-filtered/.test(x.body_html || '') || m.n === 0);
+          await sleep(AUDI_GAP);
+          const d = P.parseFromString(j.body_html || '', 'text/html');
+          const cards = [...d.querySelectorAll('.model-filtered')];
+          if (!cards.length) break;
+          for (const w of cards) {
+            const t = w.querySelector('[data-win]');
+            if (!t) continue;
+            const id = t.getAttribute('data-win');
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const h5 = w.querySelector('.car-title h5');
+            const desc = clean((w.querySelector('.car-title p') || {}).textContent);
+            const parts = desc.split(',').map((s) => s.trim());
+            const camp = w.querySelector('.campaign-price span');
+            const reg = w.querySelector('.regular-price:not(.leasing-price) span');
+            const img = w.querySelector('.js-list-gallery img, img');
+            cars.push({
+              id, vin: id, model: m.name, title: h5 ? clean(h5.textContent) : m.name, desc,
+              img: abs(AUDI_BASE, img && (img.getAttribute('src') || img.getAttribute('data-src'))),
+              price: num(camp ? camp.textContent : reg ? reg.textContent : ''),
+              fu: (parts[0] || '').replace(/^[\d.,]+\s*l\s*/i, '').replace(/^./, (c) => c.toUpperCase()),
+              pw: parts.find((p) => /AG|kW/i.test(p)) || '',
+              gb: parts.find((p) => /tronic|automat|mechan|dsg/i.test(p)) || '',
+              avail: clean((w.querySelector('.car-title div') || {}).textContent).replace(/\s*\(.*\)\s*$/, '')
+            });
+          }
+          onProgress('Automobilių sąrašas: ' + cars.length + ' / ' + total, Math.min(cars.length / total, 1) * 0.15);
+          if (!j.load_more) break;
+          off = +j.offset > off ? +j.offset : off + cards.length;
+        }
+      }
+      const errors = await pool(cars, async (c) => {
+        const j = await getJSON(AUDI_BASE + '/lt/actions/overlay/' + encodeURIComponent(c.id), (x) => !!x.info_tab_html);
+        const { d, L } = lines(j.info_tab_html);
+        const vi = L.findIndex((s) => /^VIN numeris/i.test(s));
+        if (vi >= 0) { c.dealer = L[vi + 1] || ''; c.avail = clean(L[vi + 2] || c.avail).replace(/\s*\(.*\)\s*$/, ''); }
+        c.col = after(L, 'Spalva:'); c.int = after(L, 'Interjeras:');
+        c.opts = [...d.querySelectorAll('ul li')].map((li) => clean(li.textContent)).filter(Boolean);
+      }, (n) => onProgress('Įranga: ' + n + ' / ' + cars.length, 0.15 + n / cars.length * 0.85), 2, AUDI_GAP);
+      return { cars, errors };
+    }
+  };
+
+  window.VWSITES = { vw, audi };
+  window.VWSITE_BY_HOST = { 'stock.volkswagenbaltic.eu': 'vw', 'stock.audi.lt': 'audi' };
+})();
