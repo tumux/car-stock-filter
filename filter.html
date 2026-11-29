@@ -37,10 +37,9 @@
   </div>
   <div class="row"><button id="pick" type="button">Pažymėti visas rastas</button><button id="clr" type="button">Išvalyti įrangą</button></div>
   <div class="chips" id="selchips"></div>
+  <div class="note" id="cntmode"></div>
   <div id="olist"></div>
-  <div class="note"><span id="eqnote"></span>
-    Skaičiai atsinaujina po kiekvieno paspaudimo. IR režimu – kiek iš dabar rodomų automobilių dar turi tą opciją
-    (kurių nebeturi nė vienas – paslepiamos). ARBA režimu – kiek automobilių ją turi pagal pagrindinius filtrus.</div>
+  <div class="note"><span id="eqnote"></span></div>
 
   <h2>Pagrindiniai filtrai</h2>
   <input type="text" id="q" placeholder="Modelis, variklis, spalva, VIN…">
@@ -55,7 +54,7 @@
 </aside>
 <main>
   <div class="bar">
-    <b id="cnt"></b><small id="cntnote"></small><span style="flex:1"></span>
+    <b id="cnt"></b><span id="avsum"></span><small id="cntnote"></small><span style="flex:1"></span>
     <button id="csv" type="button" title="Atsisiųsti rodomus automobilius CSV failu (Excel)">⬇ CSV</button>
     <label>Rikiuoti:
       <select id="sort">

@@ -94,6 +94,21 @@
     return { date: new Date().toISOString(), cats: CATS, O, C, errors: C.filter((c) => c.f).length };
   }
 
+  // Availability as the stock sites word it -> { k: status key, l: label }.
+  //   now  = can be bought right away ("Galite įsigyti jau dabar")
+  //   way  = on its way to the dealer ("Pakeliui į saloną")
+  //   prod = still being built ("Gamyboje …")
+  //   ''   = the site does not say (VW cars whose dealer is chosen on the page, BMW)
+  // Any other text is kept exactly as the site wrote it (k 'other'), never guessed into a status.
+  function availability(text) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t || t === 'Nenurodyta') return { k: '', l: 'Nenurodyta' };
+    if (/įsigyti jau dabar/i.test(t)) return { k: 'now', l: 'Galima įsigyti dabar' };
+    if (/pakeliui/i.test(t)) return { k: 'way', l: 'Pakeliui į saloną' };
+    if (/^gamyboje/i.test(t)) return { k: 'prod', l: 'Gamyboje' };
+    return { k: 'other', l: t };
+  }
+
   // Marks each car of `next` against the previous database (mutates and returns next):
   //   c.ch  'new' | 'down' | 'up' | 'same'   c.pp  previous price when it changed
   //   c.fs  first-seen date (ISO), carried across refreshes
@@ -124,6 +139,7 @@
     classify,
     buildDB,
     diffDB,
+    availability,
     async run(site, onProgress) {
       const { cars } = await site.scrape(onProgress || (() => {}));
       return buildDB(cars); // db.errors = cars marked fail after the retry pass

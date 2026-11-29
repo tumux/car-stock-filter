@@ -38,6 +38,16 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
   filtras „Pokyčiai“, sąrašas „Dingo iš sandėlio“ ir rikiavimas „Naujausi sandėlyje“.
 - Filtrai saugomi adreso **#** dalyje – išlieka perkrovus puslapį ar atnaujinus duomenis, juos galima
   išsisaugoti žymėse.
+- **Prieinamumas**: kiekviena kortelė pažymėta „✓ Galima įsigyti dabar“, „🚚 Pakeliui į saloną“ arba
+  „🏭 Gamyboje“, virš sąrašo – kiek kurių yra, o filtras „Prieinamumas“ yra viršuje. Prie kiekvienos opcijos
+  rodoma, kiek automobilių ją turi, ir **✓N** – kiek iš jų galima įsigyti dabar.
+- **Kaip skaičiuojama**: IR režimu skaičius prie opcijos – kiek iš dabar rodomų automobilių ją turi;
+  ARBA režimu – kiek automobilių pagal pagrindinius filtrus ją turi.
+- **Audi modelio šeima**: Audi svetainė kiekvieną kėbulo/variklio variantą rodo kaip atskirą modelį
+  (pvz. „Q5“ – tai Q5 SUV, Q5 SUV e-hybrid, Q5 Sportback ir Q5 Sportback e-hybrid). Filtras
+  „Modelio šeima“ juos sujungia.
+- Jei Audi ar BMW grąžina mažiau automobilių, nei pati skelbia, nuskaitymas nutraukiamas su klaida –
+  nepilnas sąrašas neišsaugomas.
 - **Palyginti**: pažymėkite 2–4 automobilius – lentelė parodo, kuo skiriasi jų įranga.
 - **⬇ CSV** – rodomi automobiliai atsisiunčiami Excel failu.
 - Mygtuką svetainėje galima paslėpti (✕); grąžinti – filtro šoninėje juostoje „Rodyti vėl“.

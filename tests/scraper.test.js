@@ -189,3 +189,26 @@ test('bmwCar: no special price -> list price, nothing struck through', () => {
   assert.equal(c.price, 46920);
   assert.equal(c.priceOld, null);
 });
+
+test('availability: site texts map to clear statuses (texts seen on VW/Audi, Nov 2026)', () => {
+  const { availability } = require('../scraper.js');
+  assert.deepEqual(availability('Galite įsigyti jau dabar'), { k: 'now', l: 'Galima įsigyti dabar' });
+  assert.deepEqual(availability('Gamyboje'), { k: 'prod', l: 'Gamyboje' });
+  assert.deepEqual(availability('Gamyboje (susisiekti su pardavimo vadybininku)'), { k: 'prod', l: 'Gamyboje' });
+  assert.deepEqual(availability('Pakeliui į saloną'), { k: 'way', l: 'Pakeliui į saloną' });
+  assert.deepEqual(availability('Nenurodyta'), { k: '', l: 'Nenurodyta' });
+  assert.deepEqual(availability(''), { k: '', l: 'Nenurodyta' });
+  // a text we have never seen is shown as the site wrote it, not guessed into a status
+  assert.deepEqual(availability('Rezervuotas'), { k: 'other', l: 'Rezervuotas' });
+});
+
+test('audiFamily: groups Audi body/engine variants into one model family', () => {
+  const { audiFamily } = require('../sites.js');
+  assert.equal(audiFamily('Audi Q5 SUV'), 'Audi Q5');
+  assert.equal(audiFamily('Audi Q5 SUV e-hybrid quattro'), 'Audi Q5');
+  assert.equal(audiFamily('Audi Q5 Sportback e-hybrid quattro'), 'Audi Q5');
+  assert.equal(audiFamily('Audi Q4 SUV e-tron'), 'Audi Q4');
+  assert.equal(audiFamily('Audi RS 5 Sedan'), 'Audi RS 5');
+  assert.equal(audiFamily('Audi A6 Sportback e-tron'), 'Audi A6');
+  assert.equal(audiFamily('Audi A2 e-tron'), 'Audi A2');
+});

@@ -110,14 +110,21 @@
       (c.s || []).forEach((i) => { c._s[i] = 1; }); // standard equipment (BMW only)
       c._n = norm([c.t, c.m, c.d, c.tr, c.col, c.vin, c.dl, c.pw].join(' '));
       c.chg = DB.prev ? CHG[c.ch] || '' : '';
+      const A = self.VWScraper.availability(c.av); // re-derived on load, like categories
+      c.avk = A.k; c.avl = A.l;
+      c.fam = SITE.family ? SITE.family(c.m) : ''; // only Audi spreads one model over several entries
       byId.set(String(c.id), c);
     });
     const nFailed = C.filter((c) => c.f).length;
+    // Does this site say whether a car can be bought now or is still being built? (VW, Audi: yes; BMW: no)
+    const hasAvail = C.some((c) => c.avk);
+    const AV = { now: ['✓', 'galima įsigyti dabar'], way: ['🚚', 'pakeliui į saloną'], prod: ['🏭', 'gamyboje'], other: ['•', 'kita būsena'], '': ['?', 'nenurodyta'] };
 
-    const FAC = [['m', 'Modelis'], ['tr', 'Komplektacija'], ['fu', 'Degalai'], ['gb', 'Pavarų dėžė'], ['dl', 'Salonas'], ['av', 'Prieinamumas'], ['yr', 'Metai']];
+    const FAC = [['avl', 'Prieinamumas'], ['fam', 'Modelio šeima'], ['m', 'Modelis'], ['tr', 'Komplektacija'], ['fu', 'Degalai'],
+      ['gb', 'Pavarų dėžė'], ['dl', 'Salonas'], ['yr', 'Metai']];
     if (DB.prev) FAC.unshift(['chg', 'Pokyčiai nuo ' + fmtDate(DB.prev.date)]);
     let sel = {}, missing = [], mode = 'all', limit = PAGE, cmp = [], lastRes = [], selIds = [];
-    const open = { 0: true }, fopen = {};
+    const open = { 0: true }, fopen = { avl: true };
     const st = { q: '', oq: '', min: 0, max: 0, sort: 'p1', f: {} };
     FAC.forEach((f) => { st.f[f[0]] = {}; });
 
@@ -210,13 +217,14 @@
       if (c.ch === 'new' && DB.prev) badges.push('<span class="badge new">🆕 Naujas</span>');
       if (c.ch === 'down') badges.push('<span class="badge down">⬇ buvo ' + esc(fmt(c.pp)) + '</span>');
       if (c.ch === 'up') badges.push('<span class="badge up">⬆ buvo ' + esc(fmt(c.pp)) + '</span>');
+      if (c.avk) badges.push('<span class="badge av-' + c.avk + '">' + AV[c.avk][0] + ' ' + esc(c.avl) + '</span>');
       if (c.f) badges.push('<span class="badge warn" title="Įrangos puslapio nepavyko nuskaityti net pakartojus. Atnaujinkite duomenis.">⚠ Įranga nenuskaityta</span>');
       const inCmp = cmp.indexOf(String(c.id)) >= 0;
       return '<div class="car' + (inCmp ? ' incmp' : '') + '">' + (c.img ? '<img loading="lazy" src="' + esc(c.img) + '" alt="">' : '') +
         '<div class="b">' + (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '') +
         '<h3>' + esc(c.t) + '</h3><div class="d">' + esc(c.d) + (c.pw ? ' · ' + esc(c.pw) : '') + '</div>' +
         '<div class="p' + (c.p == null ? ' none' : '') + '">' + fmt(c.p) + (c.po ? ' <s class="po" title="Kaina be nuolaidos">' + fmt(c.po) + '</s>' : '') + '</div>' +
-        '<div class="meta">' + esc([c.col, c.yr, c.dl, c.av].filter((v) => v && v !== 'Nenurodyta').join(' · ')) + '</div>' +
+        '<div class="meta">' + esc([c.col, c.yr, c.dl].filter((v) => v && v !== 'Nenurodyta').join(' · ')) + '</div>' +
         (hit.length ? '<div class="chips">' + hit.map((i) => '<span class="chip plain">✓ ' + esc(O[i].l) + '</span>').join('') + '</div>' : '') +
         (c.f ? '' : '<details><summary>' + (SITE.hasStandard ? 'Visa įranga (' + c.o.length + ', iš jų standartinė ' + (c.s || []).length + ')'
           : 'Visa papildoma įranga (' + c.o.length + ')') + '</summary><ul>' +
@@ -233,8 +241,16 @@
       selIds = Object.keys(sel);
       const base = C.filter((c) => passBase(c));
       const res = base.filter(passOpt);
-      const cnt = {};
-      (mode === 'all' ? res : base).forEach((c) => c.o.forEach((i) => { cnt[i] = (cnt[i] || 0) + 1; }));
+      // Option counts: AND mode -> among the cars shown now; ANY mode -> among cars passing the main filters.
+      const cnt = {}, now = {};
+      (mode === 'all' ? res : base).forEach((c) => c.o.forEach((i) => {
+        cnt[i] = (cnt[i] || 0) + 1;
+        if (c.avk === 'now') now[i] = (now[i] || 0) + 1;
+      }));
+      $('cntmode').textContent = (mode === 'all'
+        ? 'Skaičius prie opcijos – kiek iš dabar rodomų automobilių ją turi.'
+        : 'Skaičius prie opcijos – kiek automobilių (pagal pagrindinius filtrus) ją turi.') +
+        (hasAvail ? ' ✓ – kiek iš jų galima įsigyti dabar.' : '');
 
       const mo = matchO();
       let h = '';
@@ -248,7 +264,8 @@
           (op ? '▾ ' : '▸ ') + esc(cn) + (ns ? ' (' + ns + ' ✓)' : '') + '</span><span>' + list.length + '</span></button>';
         if (op) list.forEach((o) => {
           h += '<label class="o' + (sel[o.i] ? ' sel' : '') + '" title="' + esc(o.x || o.l) + '"><input type="checkbox" data-o="' + o.i + '"' +
-            (sel[o.i] ? ' checked' : '') + '><span class="n">' + esc(o.l) + '</span><span class="k">' + (cnt[o.i] || 0) + '</span></label>';
+            (sel[o.i] ? ' checked' : '') + '><span class="n">' + esc(o.l) + '</span><span class="k">' + (cnt[o.i] || 0) +
+            (hasAvail ? ' <span class="now" title="Iš jų galima įsigyti dabar">✓' + (now[o.i] || 0) + '</span>' : '') + '</span></label>';
         });
         h += '</div>';
       });
@@ -265,6 +282,12 @@
         : (a.t.localeCompare(b.t, 'lt') || byPrice(a, b, 1)));
       lastRes = res;
       $('cnt').textContent = res.length + ' iš ' + C.length + ' automobilių';
+      if (hasAvail) {
+        const by = {};
+        res.forEach((c) => { by[c.avk] = (by[c.avk] || 0) + 1; });
+        $('avsum').innerHTML = ['now', 'way', 'prod', 'other', ''].filter((k) => by[k])
+          .map((k) => '<span class="avs av-' + (k || 'none') + '">' + AV[k][0] + ' ' + by[k] + ' ' + AV[k][1] + '</span>').join('');
+      }
       $('cntnote').textContent = nFailed && (selIds.length || missing.length)
         ? nFailed + ' automobilių įrangos nepavyko nuskaityti – jie į įrangos paiešką neįtraukti' : '';
 
@@ -298,7 +321,7 @@
       const cell = (c, o) => (c.f ? '<td class="q" title="Įranga nenuskaityta">?</td>' : c._o[o.i] ? '<td class="y">✓' + (c._s[o.i] ? ' <span class="std">std.</span>' : '') + '</td>' : '<td class="n">–</td>');
       const facts = [['Kaina', (c) => fmt(c.p) + (c.po ? ' (be nuolaidos ' + fmt(c.po) + ')' : '')], ['Variklis', (c) => [c.d, c.pw].filter(Boolean).join(' · ')], ['Komplektacija', (c) => c.tr],
         ['Pavarų dėžė', (c) => c.gb], ['Spalva', (c) => c.col], ['Interjeras', (c) => c.int], ['Metai', (c) => c.yr],
-        ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.av], ['Papildomos įrangos', (c) => (c.f ? '?' : c.o.length)]];
+        ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.avl], ['Papildomos įrangos', (c) => (c.f ? '?' : c.o.length)]];
       let h = '<thead><tr><th></th>' + cars.map((c) => '<th><div class="ct">' + esc(c.t) + '</div>' +
         '<a target="_blank" rel="noopener" href="' + esc(SITE.carUrl(c.id)) + '">Atidaryti ↗</a> ' +
         '<button type="button" class="rm" data-rm="' + esc(c.id) + '" title="Išimti iš palyginimo">✕</button></th>').join('') + '</tr></thead><tbody>';
@@ -348,7 +371,7 @@
       const cols = [['Modelis', (c) => c.m], ['Pavadinimas', (c) => c.t], ['Aprašymas', (c) => c.d], ['Kaina €', (c) => c.p], ['Kaina be nuolaidos €', (c) => c.po],
         ['Ankstesnė kaina €', (c) => c.pp], ['Pokytis', (c) => c.chg], ['Degalai', (c) => c.fu], ['Komplektacija', (c) => c.tr],
         ['Galia', (c) => c.pw], ['Pavarų dėžė', (c) => c.gb], ['Metai', (c) => c.yr], ['Spalva', (c) => c.col],
-        ['Interjeras', (c) => c.int], ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.av], ['VIN', (c) => c.vin],
+        ['Interjeras', (c) => c.int], ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.avl], ['VIN', (c) => c.vin],
         ['Pirmą kartą matytas', (c) => String(c.fs || '').slice(0, 10)], ['Nuoroda', (c) => SITE.carUrl(c.id)],
         [SITE.hasStandard ? 'Įranga' : 'Papildoma įranga', (c) => (c.f ? 'NENUSKAITYTA' : c.o.map((i) => O[i].l + (c._s[i] ? ' (std.)' : '')).join(' | '))]];
       // Scraped text could start with = + - @ (tab/CR) and run as a spreadsheet formula

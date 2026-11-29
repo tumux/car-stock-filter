@@ -139,11 +139,18 @@
   const AUDI_BASE = 'https://stock.audi.lt';
   const AUDI_Q = '&dealer_id=&classification_id=&fuel=&price_min=0&price_max=1000000&order=price_asc';
   const AUDI_GAP = 700; // ms between requests – the site blocks fast bursts
+  // "Audi Q5 SUV e-hybrid quattro" -> "Audi Q5": the site lists each body/engine variant as
+  // its own model, so "Q5" is spread over four model entries.
+  const audiFamily = (name) => {
+    const m = String(name || '').match(/^Audi\s+(RS\s?\d+|S\d+|[AQ]\d+|e-tron GT|TT)\b/i);
+    return m ? 'Audi ' + m[1] : String(name || '');
+  };
   const audi = {
     id: 'audi',
     name: 'Audi',
     base: AUDI_BASE,
     storeKey: 'vwsf_db_audi',
+    family: audiFamily, // derived when data is shown, so it also works on already saved data
     carUrl: (id) => AUDI_BASE + '/lt?car_id=' + encodeURIComponent(id),
     async scrape(onProgress) {
       onProgress('Kraunamas modelių sąrašas…', 0);
@@ -192,6 +199,12 @@
           if (!j.load_more) break;
           off = +j.offset > off ? +j.offset : off + cards.length;
         }
+      }
+      // The home page states how many cars each model has; never save a silently incomplete list.
+      const short = models.filter((m) => cars.filter((c) => c.model === m.name).length !== m.n);
+      if (short.length) {
+        throw new Error('sąrašas nepilnas: ' + short.map((m) => m.name + ' ' + cars.filter((c) => c.model === m.name).length + '/' + m.n).join(', ') +
+          ' – bandykite dar kartą');
       }
       const errors = await detailPass(cars, async (c) => {
         const j = await getJSON(AUDI_BASE + '/lt/actions/overlay/' + encodeURIComponent(c.id), (x) => !!x.info_tab_html);
@@ -277,5 +290,5 @@
   };
 
   root.VWSITES = { vw, audi, bmw };
-  if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar, audiFamily };
 })(typeof self !== 'undefined' ? self : globalThis);
