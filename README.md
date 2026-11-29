@@ -28,21 +28,35 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 - Pirmą kartą filtras nuskaito visus automobilius ir išsaugo kopiją
   (VW ~2–3 min., Audi ~4–5 min. – Audi svetainė blokuoja per greitas užklausas,
   todėl skaitoma lėčiau). Vėliau atsidaro iš karto.
-- **⟳ Atnaujinti duomenis** – iš naujo nuskaito sandėlį.
+- **⟳ Atnaujinti duomenis** – iš naujo nuskaito sandėlį. Jei nepavyksta, išsaugoti duomenys lieka
+  nepakeisti (mygtukas „Grįžti prie išsaugotų duomenų“).
+- Automobiliai, kurių įrangos nepavyko nuskaityti net pakartojus, pažymimi **⚠ Įranga nenuskaityta**
+  ir į įrangos paiešką neįtraukiami.
+- **Pokyčiai nuo ankstesnio atnaujinimo**: 🆕 nauji automobiliai, ⬇/⬆ kainos pokyčiai (su buvusia kaina),
+  filtras „Pokyčiai“, sąrašas „Dingo iš sandėlio“ ir rikiavimas „Naujausi sandėlyje“.
+- Filtrai saugomi adreso **#** dalyje – išlieka perkrovus puslapį ar atnaujinus duomenis, juos galima
+  išsisaugoti žymėse.
+- **Palyginti**: pažymėkite 2–4 automobilius – lentelė parodo, kuo skiriasi jų įranga.
+- **⬇ CSV** – rodomi automobiliai atsisiunčiami Excel failu.
+- Mygtuką svetainėje galima paslėpti (✕); grąžinti – filtro šoninėje juostoje „Rodyti vėl“.
 
 ## Failai
 
 | Failas | Paskirtis |
 |---|---|
-| `manifest.json` | Plėtinio aprašas (Manifest V3) |
+| `manifest.json` | Plėtinio aprašas (Manifest V3, Chrome 116+) |
+| `hosts.js` | Vienintelis domenų → svetainių sąrašas (naudoja visi kiti failai) |
 | `background.js` | Atidaro filtro skirtuką paspaudus piktogramą ar mygtuką |
 | `content.js` | Prideda mygtuką sandėlio puslapiuose |
 | `sites.js` | Kiekvienos svetainės nuskaitymas (VW, Audi) į bendrą formatą |
-| `scraper.js` | Duomenų bazės sudarymas ir įrangos skirstymas į kategorijas |
+| `scraper.js` | Duomenų bazės sudarymas, įrangos skirstymas į kategorijas, palyginimas su ankstesniu nuskaitymu |
 | `filter.html`, `filter.css`, `filter.js` | Filtro sąsaja |
+| `icons/` | Plėtinio piktogramos |
+| `tests/` | `scraper.js` testai: `npm test` (Node 18+) |
 
 ## Pastabos
 
 - Rodoma tik papildoma (užsakyta) įranga – standartinės komplektacijos svetainės neskelbia.
-- Naujai svetainei pridėti reikia aprašo `sites.js` faile ir domeno `manifest.json`, `background.js` bei `content.js` failuose.
+- Naujai svetainei pridėti reikia aprašo `sites.js` faile ir domeno `hosts.js` bei `manifest.json` failuose.
+- Pakeitus kategorijų taisykles `scraper.js`, paleiskite `npm test`.
 - Jei svetainė pakeis struktūrą, nuskaitymą reikės pataisyti `sites.js`.

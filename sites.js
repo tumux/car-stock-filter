@@ -1,51 +1,72 @@
 // Per-site scrapers. Each returns cars in one common raw format:
-// { id, model, title, desc, img, price, fu, tr, pw, gb, yr, col, int, vin, dealer, avail, opts: [] }
+// { id, model, title, desc, img, price (number|null), fu, tr, pw, gb, yr, col, int, vin, dealer, avail, opts: [], fail? }
+// `fail: true` means the car's equipment page could not be read even after a retry pass.
 (function () {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const P = new DOMParser();
+  const parse = (html) => new DOMParser().parseFromString(html || '', 'text/html');
   const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const abs = (base, src) => (!src ? '' : /^https?:/.test(src) ? src : base + (src.startsWith('/') ? '' : '/') + src);
 
-  // ok(json) says whether the answer is usable. stock.audi.lt rate-limits bursts:
-  // it then answers HTTP 403 with an empty result, so we back off and retry.
-  async function getJSON(url, ok) {
+  // Fetches url with retries and backoff. read(response) turns the response into a value;
+  // ok(value) says whether it is usable. stock.audi.lt rate-limits bursts: it then answers
+  // HTTP 403 with an empty result, so we back off and retry.
+  async function getWithRetry(url, read, ok, headers) {
     let lastErr;
     for (let a = 0; a < 6; a++) {
       try {
-        const r = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'include' });
-        const t = await r.text();
-        let j;
-        try { j = JSON.parse(t); } catch (e) { throw new Error('HTTP ' + r.status); }
-        if (r.ok || !ok || ok(j)) return j;
+        const r = await fetch(url, { headers: headers || {}, credentials: 'include' });
+        const v = await read(r);
+        // With a predicate the body decides (the sites sometimes send a full body with a
+        // non-200 status, and a 200 with an empty body when throttling); otherwise the status does.
+        if (ok ? ok(v) : r.ok) return v;
         throw new Error('HTTP ' + r.status);
       } catch (e) { lastErr = e; await sleep(a < 2 ? 1000 * (a + 1) : 4000 * a); }
     }
     throw lastErr;
   }
+  const getJSON = (url, ok) => getWithRetry(url, async (r) => {
+    const t = await r.text();
+    try { return JSON.parse(t); } catch (e) { throw new Error('HTTP ' + r.status + ' (ne JSON)'); }
+  }, ok, { 'X-Requested-With': 'XMLHttpRequest' });
+  const getHTML = (url, ok) => getWithRetry(url, async (r) => parse(await r.text()), ok);
 
-  // Runs fn over items with a few parallel workers, reporting progress.
-  async function pool(items, fn, onStep, workers = 5, gap = 60) {
+  // Runs fn over items with a few parallel workers, reporting progress. Returns failed items.
+  async function pool(items, fn, onStep, workers, gap) {
     let i = 0, done = 0;
-    const errors = [];
+    const failed = [];
     const worker = async () => {
       while (i < items.length) {
         const it = items[i++];
-        try { await fn(it); } catch (e) { errors.push(it.id); it.opts = it.opts || []; }
+        try { await fn(it); } catch (e) { failed.push(it); }
         done++;
         onStep && onStep(done);
         await sleep(gap);
       }
     };
     await Promise.all(Array.from({ length: workers }, worker));
-    return errors;
+    return failed;
+  }
+
+  // Equipment pass over all cars, then one slow single-worker retry of the failures.
+  // Cars that still fail are marked fail:true (shown as such in the UI), never silently empty.
+  async function detailPass(cars, fn, onProgress, workers, gap) {
+    const failed = await pool(cars, fn, (n) => onProgress('Įranga: ' + n + ' / ' + cars.length, 0.15 + n / cars.length * 0.8), workers, gap);
+    let still = [];
+    if (failed.length) {
+      await sleep(5000);
+      still = await pool(failed, fn, (n) => onProgress('Kartojama nepavykusių: ' + n + ' / ' + failed.length, 0.95 + n / failed.length * 0.05), 1, gap * 3);
+    }
+    still.forEach((c) => { c.opts = []; c.fail = true; });
+    return still.length;
   }
 
   const lines = (html) => {
-    const d = P.parseFromString(html || '', 'text/html');
+    const d = parse(html);
     d.querySelectorAll('script,style,svg').forEach((e) => e.remove());
     return { d, L: d.body.textContent.split('\n').map((s) => s.trim()).filter(Boolean) };
   };
   const after = (L, label) => { const i = L.indexOf(label); return i >= 0 && L[i + 1] ? L[i + 1] : ''; };
+  const num = (s) => +String(s || '').replace(/[^\d]/g, '') || null;
 
   // ---------------- Volkswagen ----------------
   const VW_BASE = 'https://stock.volkswagenbaltic.eu';
@@ -59,9 +80,9 @@
       const cars = [], seen = new Set();
       let off = 0, cc = Infinity, guard = 0;
       while (off < cc && guard++ < 200) {
-        const j = await getJSON(VW_BASE + '/lt/actions/loadcars?offset=' + off);
+        const j = await getJSON(VW_BASE + '/lt/actions/loadcars?offset=' + off, (x) => typeof x.body_html === 'string');
         cc = j.cc;
-        const d = P.parseFromString(j.body_html, 'text/html');
+        const d = parse(j.body_html);
         const ws = [...d.querySelectorAll('.car-wrapper')];
         if (!ws.length) break;
         for (const w of ws) {
@@ -79,15 +100,15 @@
             id, model: h3 ? clean(h3.textContent) : '', title: h3 ? clean(h3.textContent) : '',
             desc: (oc.match(/Stock>Car \| ([^']*)'/) || [])[1] || '',
             img: abs(VW_BASE, img && img.getAttribute('src')),
-            price: pr ? +pr.getAttribute('data-price') : 0,
+            price: pr ? num(pr.getAttribute('data-price')) : null,
             fu: det[0] || '', tr: det[1] || '', pw: det[2] || ''
           });
         }
         off = j.offset > off ? j.offset : off + ws.length;
         onProgress('Automobilių sąrašas: ' + cars.length + ' / ' + cc, cars.length / cc * 0.15);
       }
-      const errors = await pool(cars, async (c) => {
-        const j = await getJSON(VW_BASE + '/lt/actions/overlay/' + c.id);
+      const errors = await detailPass(cars, async (c) => {
+        const j = await getJSON(VW_BASE + '/lt/actions/overlay/' + c.id, (x) => typeof x.info_tab_html === 'string');
         const { d, L } = lines(j.info_tab_html);
         const eq = d.querySelector('.car-equipment__value');
         c.opts = eq ? [...eq.querySelectorAll('.li')].map((e) => clean(e.textContent)).filter(Boolean) : [];
@@ -104,7 +125,7 @@
           c.col = after(S, 'Spalva'); c.int = after(S, 'Interjeras'); c.yr = after(S, 'Metai');
           c.gb = after(S, 'Pavarų dėžė'); c.vin = after(S, 'VIN kodas');
         }
-      }, (n) => onProgress('Įranga: ' + n + ' / ' + cars.length, 0.15 + n / cars.length * 0.85));
+      }, onProgress, 5, 60);
       return { cars, errors };
     }
   };
@@ -113,7 +134,6 @@
   const AUDI_BASE = 'https://stock.audi.lt';
   const AUDI_Q = '&dealer_id=&classification_id=&fuel=&price_min=0&price_max=1000000&order=price_asc';
   const AUDI_GAP = 700; // ms between requests – the site blocks fast bursts
-  const num = (s) => +String(s || '').replace(/[^\d]/g, '') || 0;
   const audi = {
     id: 'audi',
     name: 'Audi',
@@ -121,13 +141,14 @@
     storeKey: 'vwsf_db_audi',
     carUrl: (id) => AUDI_BASE + '/lt?car_id=' + encodeURIComponent(id),
     async scrape(onProgress) {
-      const home = P.parseFromString(await (await fetch(AUDI_BASE + '/lt', { credentials: 'include' })).text(), 'text/html');
+      onProgress('Kraunamas modelių sąrašas…', 0);
+      const home = await getHTML(AUDI_BASE + '/lt', (d) => !!d.querySelector('.js-load-model[data-id]'))
+        .catch((e) => { throw new Error('nepavyko gauti Audi modelių sąrašo (' + e.message + ')'); });
       const models = [...home.querySelectorAll('.js-load-model[data-id]')].map((e) => ({
         id: e.getAttribute('data-id'),
         name: clean(e.getAttribute('data-name') || '').replace(/^Audi\s+Audi\b/i, 'Audi'),
         n: +((clean(e.textContent).match(/\((\d+)\)/) || [])[1] || 0)
       }));
-      if (!models.length) throw new Error('nerastas modelių sąrašas');
       const total = models.reduce((s, m) => s + m.n, 0) || 1;
       const cars = [], seen = new Set();
       for (const m of models) {
@@ -136,7 +157,7 @@
           const j = await getJSON(AUDI_BASE + '/lt/actions/loadcars?offset=' + off + '&model_id=' + m.id + AUDI_Q,
             (x) => /model-filtered/.test(x.body_html || '') || m.n === 0);
           await sleep(AUDI_GAP);
-          const d = P.parseFromString(j.body_html || '', 'text/html');
+          const d = parse(j.body_html);
           const cards = [...d.querySelectorAll('.model-filtered')];
           if (!cards.length) break;
           for (const w of cards) {
@@ -166,18 +187,17 @@
           off = +j.offset > off ? +j.offset : off + cards.length;
         }
       }
-      const errors = await pool(cars, async (c) => {
+      const errors = await detailPass(cars, async (c) => {
         const j = await getJSON(AUDI_BASE + '/lt/actions/overlay/' + encodeURIComponent(c.id), (x) => !!x.info_tab_html);
         const { d, L } = lines(j.info_tab_html);
         const vi = L.findIndex((s) => /^VIN numeris/i.test(s));
         if (vi >= 0) { c.dealer = L[vi + 1] || ''; c.avail = clean(L[vi + 2] || c.avail).replace(/\s*\(.*\)\s*$/, ''); }
         c.col = after(L, 'Spalva:'); c.int = after(L, 'Interjeras:');
         c.opts = [...d.querySelectorAll('ul li')].map((li) => clean(li.textContent)).filter(Boolean);
-      }, (n) => onProgress('Įranga: ' + n + ' / ' + cars.length, 0.15 + n / cars.length * 0.85), 2, AUDI_GAP);
+      }, onProgress, 2, AUDI_GAP);
       return { cars, errors };
     }
   };
 
-  window.VWSITES = { vw, audi };
-  window.VWSITE_BY_HOST = { 'stock.volkswagenbaltic.eu': 'vw', 'stock.audi.lt': 'audi' };
+  self.VWSITES = { vw, audi };
 })();

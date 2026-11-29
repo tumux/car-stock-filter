@@ -1,6 +1,7 @@
-// Builds the compact filter database from scraped cars (see sites.js) and
-// sorts equipment options into categories.
-(function () {
+// Builds the compact filter database from scraped cars (see sites.js), sorts
+// equipment options into categories and compares a new scrape with the previous one.
+// Pure logic only (no DOM), so it also loads in Node for tests: see tests/.
+(function (root) {
   const CATS = ['Šildymas ir žiema', 'Klimatas', 'Sėdynės ir salonas', 'Asistentai ir parkavimas', 'Šviesos',
     'Ratai ir padangos', 'Multimedija ir ryšys', 'Stiklai ir stogas', 'Priekaba, durys, krovinys',
     'Paketai (kiti)', 'Kita įranga', 'Garantija, kaina, administracinės žymos', 'Įkrovimas (EV / PHEV)',
@@ -46,50 +47,82 @@
     return 10;
   }
 
+  // Long option texts ("Name - detail - detail …") are grouped by their head.
+  function head(s) {
+    if (s.length > 80) {
+      const m = s.split(/\s[-–]\s|:\s|\s=\s/)[0].trim();
+      if (m.length >= 8) return m;
+    }
+    return s;
+  }
+  // Key that ignores case, quotes and spacing differences between cars.
+  const optKey = (s) => s.toLowerCase().replace(/[„“”"'‘’]/g, '').replace(/\s+/g, ' ').trim();
+
   function buildDB(cars) {
-    const head = (s) => {
-      if (s.length > 80) {
-        const m = s.split(/\s[-–]\s|:\s|\s=\s/)[0].trim();
-        if (m.length >= 8) return m;
-      }
-      return s;
-    };
     const omap = new Map(), O = [];
     const C = cars.map((c) => {
       const o = [];
       (c.opts || []).forEach((raw) => {
-        if (/^[.\u200e\s]*$/.test(raw)) return;
+        if (/^[.‎\s]*$/.test(raw)) return;
         const h = head(raw);
-        const k = h.toLowerCase().replace(/[„“”"'‘’]/g, '').replace(/\s+/g, ' ').trim();
+        const k = optKey(h);
         let idx = omap.get(k);
         if (idx === undefined) { idx = O.length; omap.set(k, idx); O.push({ l: h, v: [] }); }
         if (O[idx].v.indexOf(raw) < 0) O[idx].v.push(raw);
         if (o.indexOf(idx) < 0) o.push(idx);
       });
       const nz = (v) => v || 'Nenurodyta';
-      return {
-        id: c.id, m: c.model, t: c.title || c.model, d: c.desc, p: c.price, img: c.img,
-        fu: nz(c.fu), tr: nz(c.tr), pw: c.pw || '', gb: nz(c.gb), yr: nz(c.yr),
+      const car = {
+        id: c.id, m: c.model, t: c.title || c.model, d: c.desc, p: typeof c.price === 'number' && c.price > 0 ? c.price : null,
+        img: c.img, fu: nz(c.fu), tr: nz(c.tr), pw: c.pw || '', gb: nz(c.gb), yr: nz(c.yr),
         dl: nz(c.dealer), av: nz(c.avail), col: c.col || '', int: c.int || '', vin: c.vin || '', o
       };
+      if (c.fail) car.f = 1;
+      return car;
     });
     O.forEach((o) => {
       o.x = o.v.filter((v) => v !== o.l).sort((a, b) => b.length - a.length)[0] || '';
       o.c = classify(o.l, o.x);
       delete o.v;
     });
-    return { date: new Date().toISOString(), cats: CATS, O, C };
+    return { date: new Date().toISOString(), cats: CATS, O, C, errors: C.filter((c) => c.f).length };
   }
 
-  window.VWScraper = {
+  // Marks each car of `next` against the previous database (mutates and returns next):
+  //   c.ch  'new' | 'down' | 'up' | 'same'   c.pp  previous price when it changed
+  //   c.fs  first-seen date (ISO), carried across refreshes
+  //   next.prev = { date }   next.gone = cars that were in prev but are no longer listed
+  // Without a previous database nothing is marked (every car would be "new").
+  function diffDB(prev, next) {
+    if (!prev || !Array.isArray(prev.C) || !prev.C.length) {
+      next.C.forEach((c) => { c.fs = next.date; });
+      return next;
+    }
+    const before = new Map(prev.C.map((c) => [c.id, c]));
+    const now = new Set(next.C.map((c) => c.id));
+    next.C.forEach((c) => {
+      const p = before.get(c.id);
+      if (!p) { c.ch = 'new'; c.fs = next.date; return; }
+      c.fs = p.fs || prev.date;
+      // Prices <= 0 are "unknown" (older cached databases stored a missing price as 0).
+      if (c.p > 0 && p.p > 0 && c.p !== p.p) { c.ch = c.p < p.p ? 'down' : 'up'; c.pp = p.p; }
+      else c.ch = 'same';
+    });
+    next.prev = { date: prev.date };
+    next.gone = prev.C.filter((c) => !now.has(c.id)).map((c) => ({ id: c.id, t: c.t, d: c.d, p: c.p, vin: c.vin, dl: c.dl }));
+    return next;
+  }
+
+  const api = {
     CATS,
     classify,
     buildDB,
+    diffDB,
     async run(site, onProgress) {
-      const { cars, errors } = await site.scrape(onProgress || (() => {}));
-      const db = buildDB(cars);
-      db.errors = errors.length;
-      return db;
+      const { cars } = await site.scrape(onProgress || (() => {}));
+      return buildDB(cars); // db.errors = cars marked fail after the retry pass
     }
   };
-})();
+  root.VWScraper = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof self !== 'undefined' ? self : globalThis);

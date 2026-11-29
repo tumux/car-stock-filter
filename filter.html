@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VW sandėlis – detalus įrangos filtras</title>
+<title>Sandėlio filtras</title>
+<link rel="icon" href="icons/icon48.png">
 <link rel="stylesheet" href="filter.css">
 </head>
 <body>
@@ -11,15 +12,18 @@
   <nav id="sites"></nav>
   <h1 id="title">Sandėlio filtras</h1>
   <small id="info">Kraunama…</small>
+  <small id="stale" hidden></small>
   <span style="flex:1"></span>
-  <button id="refresh" title="Iš naujo nuskaityti visus sandėlio automobilius">⟳ Atnaujinti duomenis</button>
+  <button id="refresh" type="button" title="Iš naujo nuskaityti visus sandėlio automobilius">⟳ Atnaujinti duomenis</button>
 </header>
 
 <div id="loading" hidden>
   <div class="lbox">
     <div id="ltext">Nuskaitomi automobiliai…</div>
     <div class="pbar"><div id="pfill"></div></div>
-    <div class="note">Pirmą kartą užtrunka ~2–6 min. Vėliau duomenys rodomi iš karto iš išsaugotos kopijos.</div>
+    <div class="note">Pirmą kartą užtrunka ~2–6 min. Vėliau duomenys rodomi iš karto iš išsaugotos kopijos.
+      Neuždarykite šio skirtuko, kol nuskaitoma.</div>
+    <button id="back" type="button" hidden>← Grįžti prie išsaugotų duomenų</button>
   </div>
 </div>
 
@@ -28,10 +32,10 @@
   <h2 style="margin-top:0">Papildoma įranga</h2>
   <input type="text" id="oq" placeholder="Ieškoti įrangos, pvz. sildy, sedyn, stoglang…">
   <div class="seg">
-    <button id="mAll" class="on" title="Automobilis turi turėti VISAS pažymėtas opcijas">Visos pažymėtos (IR)</button>
-    <button id="mAny" title="Pakanka BENT VIENOS pažymėtos opcijos">Bent viena (ARBA)</button>
+    <button id="mAll" type="button" class="on" title="Automobilis turi turėti VISAS pažymėtas opcijas">Visos pažymėtos (IR)</button>
+    <button id="mAny" type="button" title="Pakanka BENT VIENOS pažymėtos opcijos">Bent viena (ARBA)</button>
   </div>
-  <div class="row"><button id="pick">Pažymėti visas rastas</button><button id="clr">Išvalyti įrangą</button></div>
+  <div class="row"><button id="pick" type="button">Pažymėti visas rastas</button><button id="clr" type="button">Išvalyti įrangą</button></div>
   <div class="chips" id="selchips"></div>
   <div id="olist"></div>
   <div class="note">Rodoma tik <b>papildoma</b> (užsakyta) įranga – standartinės komplektacijos įrangos puslapis neskelbia.
@@ -45,24 +49,46 @@
     <input type="number" id="pmax" placeholder="iki €" step="1000">
   </div>
   <div id="facets"></div>
-  <div style="margin-top:10px"><button id="reset">Išvalyti viską</button></div>
+  <div style="margin-top:10px"><button id="reset" type="button">Išvalyti viską</button></div>
+  <div class="note" id="btnnote" hidden>Mygtukas sandėlio svetainėje paslėptas.
+    <button id="showbtn" type="button">Rodyti vėl</button></div>
 </aside>
 <main>
   <div class="bar">
-    <b id="cnt"></b><span style="flex:1"></span>
+    <b id="cnt"></b><small id="cntnote"></small><span style="flex:1"></span>
+    <button id="csv" type="button" title="Atsisiųsti rodomus automobilius CSV failu (Excel)">⬇ CSV</button>
     <label>Rikiuoti:
       <select id="sort">
         <option value="p1">Kaina ↑</option>
         <option value="p2">Kaina ↓</option>
         <option value="o2">Daugiausia įrangos</option>
+        <option value="fs">Naujausi sandėlyje</option>
         <option value="m">Modelis</option>
       </select>
     </label>
   </div>
+  <details id="gone" hidden><summary></summary><ul></ul></details>
   <div class="grid" id="grid"></div>
-  <div style="text-align:center;margin:18px"><button id="more" hidden>Rodyti daugiau</button></div>
+  <div style="text-align:center;margin:18px"><button id="more" type="button" hidden>Rodyti daugiau</button></div>
 </main>
 </div>
+
+<div id="cmpbar" hidden>
+  <span id="cmptext"></span>
+  <button id="cmpopen" type="button" class="on">Palyginti</button>
+  <button id="cmpclr" type="button">Išvalyti</button>
+</div>
+
+<dialog id="cmpdlg">
+  <div class="dlgbar">
+    <b>Automobilių palyginimas</b>
+    <label><input type="checkbox" id="cmpdiff" checked> Tik skirtumai</label>
+    <span style="flex:1"></span>
+    <button id="cmpclose" type="button">Uždaryti ✕</button>
+  </div>
+  <div class="tblwrap"><table id="cmptable"></table></div>
+</dialog>
+
 <script src="sites.js"></script>
 <script src="scraper.js"></script>
 <script src="filter.js"></script>

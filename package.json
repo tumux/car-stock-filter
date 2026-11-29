@@ -1,0 +1,8 @@
+{
+  "name": "vw-stock-filter",
+  "private": true,
+  "description": "Chrome extension: equipment filter for VW / Audi Lithuania stock cars",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  }
+}
