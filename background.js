@@ -18,7 +18,7 @@ async function openFilter(site) {
 // Toolbar icon: open the filter for the site in the current tab, VW otherwise.
 chrome.action.onClicked.addListener((tab) => {
   let site = 'vw';
-  try { site = self.VWSF_HOSTS[new URL(tab.url).host] || 'vw'; } catch (e) {}
+  try { site = self.CSF_HOSTS[new URL(tab.url).host] || 'vw'; } catch (e) {}
   openFilter(site);
 });
 

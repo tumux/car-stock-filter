@@ -4,6 +4,8 @@
 // `priceOld` is the list price when a lower campaign/special price is shown; `std` lists the opts
 // the site marks as standard equipment (only BMW publishes that).
 // `fail: true` means the car's equipment page could not be read even after a retry pass.
+// storeKey values keep their original "vwsf_" prefix (the project was first called vw-stock-filter):
+// renaming them would orphan every user's saved stock data and change history.
 (function (root) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const parse = (html) => new DOMParser().parseFromString(html || '', 'text/html');
@@ -289,6 +291,6 @@
     }
   };
 
-  root.VWSITES = { vw, audi, bmw };
+  root.CSF_SITES = { vw, audi, bmw };
   if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar, audiFamily };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -7,7 +7,7 @@ Only the latest release (the version in `manifest.json` on `main`) receives fixe
 ## Reporting a vulnerability
 
 Please **do not** open a public issue. Use GitHub's private reporting instead:
-[Report a vulnerability](https://github.com/tumux/vw-stock-filter/security/advisories/new).
+[Report a vulnerability](https://github.com/tumux/car-stock-filter/security/advisories/new).
 
 Include what you found, how to reproduce it and the extension version. You should get a reply
 within 7 days.

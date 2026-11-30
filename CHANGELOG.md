@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- Project renamed from `vw-stock-filter` to `car-stock-filter`: supported stock sites are a growing
+  product feature (Škoda planned next). Extension name no longer lists brands; saved data is kept.
+
 ### Added
 - Open-source project files: MIT license, contributing guide, code of conduct, security policy,
   issue and pull-request templates, CI running the tests on Node 18/20/22.
@@ -54,8 +58,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - First tracked version: equipment filter for Volkswagen and Audi Lithuania stock cars.
 
-[Unreleased]: https://github.com/tumux/vw-stock-filter/compare/b47c3bc...HEAD
-[1.4.0]: https://github.com/tumux/vw-stock-filter/compare/f81588d...b47c3bc
-[1.3.0]: https://github.com/tumux/vw-stock-filter/compare/daf9e2a...f81588d
-[1.2.0]: https://github.com/tumux/vw-stock-filter/compare/a62c2ee...daf9e2a
-[1.1.0]: https://github.com/tumux/vw-stock-filter/commit/a62c2ee
+[Unreleased]: https://github.com/tumux/car-stock-filter/compare/b47c3bc...HEAD
+[1.4.0]: https://github.com/tumux/car-stock-filter/compare/f81588d...b47c3bc
+[1.3.0]: https://github.com/tumux/car-stock-filter/compare/daf9e2a...f81588d
+[1.2.0]: https://github.com/tumux/car-stock-filter/compare/a62c2ee...daf9e2a
+[1.1.0]: https://github.com/tumux/car-stock-filter/commit/a62c2ee

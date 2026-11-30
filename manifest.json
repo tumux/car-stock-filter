@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Sandėlio automobilių įrangos filtras (VW, Audi, BMW)",
+  "name": "Sandėlio automobilių įrangos filtras",
   "version": "1.4.0",
-  "description": "Detalus filtras pagal įrangą VW (stock.volkswagenbaltic.eu), Audi (stock.audi.lt) ir BMW (bmw.lt online store) sandėlio automobiliams.",
+  "description": "Lietuvos gamintojų sandėlio automobilių filtras pagal įrangą ir prieinamumą. Šiuo metu: Volkswagen, Audi, BMW.",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",

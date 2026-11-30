@@ -1,6 +1,6 @@
 (function () {
   const $ = (i) => document.getElementById(i);
-  const SITES = self.VWSITES;
+  const SITES = self.CSF_SITES;
   const siteId = new URLSearchParams(location.search).get('site');
   const SITE = SITES[siteId] || SITES.vw;
   const STORE_KEY = SITE.storeKey;
@@ -44,12 +44,12 @@
     $('pfill').style.width = '0';
     $('info').textContent = 'Nuskaitoma iš ' + host + '…';
     try {
-      const db = await self.VWScraper.run(SITE, (text, frac) => {
+      const db = await self.CSFScraper.run(SITE, (text, frac) => {
         $('ltext').textContent = text;
         $('pfill').style.width = Math.round(frac * 100) + '%';
       });
       if (!db.C.length) throw new Error('Negauta nė vieno automobilio');
-      self.VWScraper.diffDB(cached, db);
+      self.CSFScraper.diffDB(cached, db);
       await chrome.storage.local.set({ [STORE_KEY]: db });
       location.reload(); // filters survive: they live in the URL #hash
     } catch (e) {
@@ -83,7 +83,7 @@
   function readHash() {
     if (location.hash.length < 2) return null;
     try { return JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) {
-      console.warn('[vwsf] ignoring malformed #hash state', e);
+      console.warn('[csf] ignoring malformed #hash state', e);
       return null;
     }
   }
@@ -93,12 +93,12 @@
     uiStarted = true;
     $('loading').hidden = true;
     $('app').hidden = false;
-    const O = DB.O, C = DB.C, CATS = self.VWScraper.CATS;
+    const O = DB.O, C = DB.C, CATS = self.CSFScraper.CATS;
     const CHG = { new: '🆕 Nauji', down: '⬇ Kaina sumažėjo', up: '⬆ Kaina padidėjo', same: 'Be pokyčių' };
     // Re-classify on every load so category fixes apply to cached data too.
     const byLabel = new Map();
     O.forEach((o, i) => {
-      o.i = i; o.c = self.VWScraper.classify(o.l, o.x); o.n = norm(o.l + ' ' + o.x);
+      o.i = i; o.c = self.CSFScraper.classify(o.l, o.x); o.n = norm(o.l + ' ' + o.x);
       byLabel.set(norm(o.l), i);
     });
     const byId = new Map();
@@ -110,7 +110,7 @@
       (c.s || []).forEach((i) => { c._s[i] = 1; }); // standard equipment (BMW only)
       c._n = norm([c.t, c.m, c.d, c.tr, c.col, c.vin, c.dl, c.pw].join(' '));
       c.chg = DB.prev ? CHG[c.ch] || '' : '';
-      const A = self.VWScraper.availability(c.av); // re-derived on load, like categories
+      const A = self.CSFScraper.availability(c.av); // re-derived on load, like categories
       c.avk = A.k; c.avl = A.l;
       c.fam = SITE.family ? SITE.family(c.m) : ''; // only Audi spreads one model over several entries
       byId.set(String(c.id), c);

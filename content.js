@@ -1,13 +1,13 @@
 // Adds a floating "Detalus įrangos filtras" button on the supported stock sites.
 // The ✕ hides it for good (the toolbar icon keeps working); the filter page can show it again.
 (async function () {
-  if (document.getElementById('vwsf-btn')) return;
+  if (document.getElementById('csf-btn')) return;
   const { vwsf_hide_btn } = await chrome.storage.local.get('vwsf_hide_btn');
   if (vwsf_hide_btn) return;
-  const site = self.VWSF_HOSTS[location.host] || 'vw';
+  const site = self.CSF_HOSTS[location.host] || 'vw';
 
   const wrap = document.createElement('div');
-  wrap.id = 'vwsf-btn';
+  wrap.id = 'csf-btn';
   wrap.style.cssText = [
     'position:fixed', 'right:20px', 'bottom:20px', 'z-index:2147483646', 'display:flex',
     'border-radius:999px', 'background:#001e50', 'box-shadow:0 4px 14px rgba(0,0,0,.3)', 'overflow:hidden'

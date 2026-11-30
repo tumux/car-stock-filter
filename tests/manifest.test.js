@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 // hosts.js is a browser script that assigns to `self`.
-const HOSTS = new Function('self', fs.readFileSync(path.join(root, 'hosts.js'), 'utf8') + '; return self.VWSF_HOSTS;')({});
+const HOSTS = new Function('self', fs.readFileSync(path.join(root, 'hosts.js'), 'utf8') + '; return self.CSF_HOSTS;')({});
 
 test('manifest.json and package.json have the same version', () => {
   assert.strictEqual(manifest.version, pkg.version);

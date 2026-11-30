@@ -145,6 +145,6 @@
       return buildDB(cars); // db.errors = cars marked fail after the retry pass
     }
   };
-  root.VWScraper = api;
+  root.CSFScraper = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

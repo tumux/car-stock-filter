@@ -1,31 +1,38 @@
-# Sandėlio automobilių įrangos filtras (Chrome plėtinys): VW, Audi, BMW
+# Car Stock Filter – sandėlio automobilių įrangos filtras
 
-[![Tests](https://github.com/tumux/vw-stock-filter/actions/workflows/test.yml/badge.svg)](https://github.com/tumux/vw-stock-filter/actions/workflows/test.yml)
+[![Tests](https://github.com/tumux/car-stock-filter/actions/workflows/test.yml/badge.svg)](https://github.com/tumux/car-stock-filter/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4)
 
-> **English:** a Chrome extension that filters Volkswagen, Audi and BMW **Lithuania** stock cars by
-> their optional equipment (AND/ANY), shows which cars can be bought now vs. are still in production,
-> tracks price changes between refreshes, compares cars side by side and exports CSV. Everything runs
-> locally in your browser. See [Contributing](CONTRIBUTING.md) to help.
+> **English:** a Chrome extension that filters car makers' **Lithuanian** stock by equipment
+> (AND/ANY), shows which cars can be bought now vs. are still in production, tracks price changes
+> between refreshes, compares cars side by side and exports CSV. Supported stock sites grow over time:
+> Volkswagen, Audi and BMW today, Škoda next. Everything runs locally in your browser.
+> See [Contributing](CONTRIBUTING.md) to help or to add a site.
 
-Filtras sandėlio automobiliams pagal **papildomą įrangą** (autonominis šildymas,
-sėdynių paketai, stoglangis ir t. t.), su IR / ARBA režimu ir skaičiais, kurie
-atsinaujina po kiekvieno paspaudimo.
+Chrome plėtinys, kuris gamintojų sandėlio svetainėse rastus automobilius leidžia filtruoti pagal
+**įrangą** (autonominis šildymas, sėdynių paketai, stoglangis ir t. t.) ir **prieinamumą** (galima
+įsigyti dabar ar dar gamyboje), su IR / ARBA režimu ir skaičiais, kurie atsinaujina po kiekvieno paspaudimo.
+Visi sandėliai rodomi vienoje vienodoje sąsajoje, o palaikomų sandėlių sąrašas nuolat plečiamas.
 
-Palaikomos svetainės:
+## Palaikomi sandėliai
 
-| Svetainė | Kas |
-|---|---|
-| https://stock.volkswagenbaltic.eu/lt | Volkswagen sandėlis (visi Lietuvos salonai) |
-| https://stock.audi.lt/lt | Audi e-parduotuvė (nauji Audi salonuose) |
-| https://www.bmw.lt/lt/topics/offers-and-services/bmw-online-store.html | BMW Online Store (duomenys imami iš įterptos parduotuvės bmwstore-lt.quadratura.se) |
+| Gamintojas | Svetainė | Būsena |
+|---|---|---|
+| Volkswagen | https://stock.volkswagenbaltic.eu/lt (visi Lietuvos salonai) | ✅ palaikoma |
+| Audi | https://stock.audi.lt/lt (nauji Audi salonuose) | ✅ palaikoma |
+| BMW | https://www.bmw.lt/lt/topics/offers-and-services/bmw-online-store.html (duomenys iš įterptos parduotuvės bmwstore-lt.quadratura.se) | ✅ palaikoma |
+| Škoda | – | 🔜 planuojama |
+
+Ko galima tikėtis iš kiekvieno sandėlio, priklauso nuo to, ką skelbia pati svetainė: pvz., BMW nerodo
+prieinamumo, o VW ir Audi nerodo standartinės įrangos (žr. [Pastabos](#pastabos)).
+Norite kito sandėlio? [Pasiūlykite](https://github.com/tumux/car-stock-filter/issues/new?template=feature_request.yml).
 
 ## Įdiegimas
 
 1. Chrome adreso juostoje atidarykite `chrome://extensions`.
 2. Viršuje dešinėje įjunkite **Developer mode** (Kūrėjo režimas).
-3. Spauskite **Load unpacked** ir pasirinkite šį katalogą (`vw-stock-filter`).
+3. Spauskite **Load unpacked** ir pasirinkite šį katalogą (`car-stock-filter`).
 4. (Pasirinktinai) prisekite plėtinio piktogramą įrankių juostoje.
 
 Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plėtinio spauskite ⟳.
@@ -34,7 +41,7 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 
 - Atidarykite vieną iš svetainių – apačioje dešinėje atsiras mygtukas
   **„🔍 Detalus įrangos filtras“**. Arba spauskite plėtinio piktogramą.
-- Filtro viršuje galima persijungti tarp **Volkswagen**, **Audi** ir **BMW**.
+- Filtro viršuje galima persijungti tarp palaikomų sandėlių.
 - Pirmą kartą filtras nuskaito visus automobilius ir išsaugo kopiją
   (VW ~2–3 min., Audi ~4–5 min. – Audi svetainė blokuoja per greitas užklausas,
   todėl skaitoma lėčiau; BMW – kelios sekundės, nes visa įranga gaunama kartu su sąrašu).
@@ -69,7 +76,7 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 | `hosts.js` | Vienintelis domenų → svetainių sąrašas (naudoja visi kiti failai) |
 | `background.js` | Atidaro filtro skirtuką paspaudus piktogramą ar mygtuką |
 | `content.js` | Prideda mygtuką sandėlio puslapiuose |
-| `sites.js` | Kiekvienos svetainės nuskaitymas (VW, Audi, BMW) į bendrą formatą |
+| `sites.js` | Kiekvieno palaikomo sandėlio nuskaitymas į bendrą formatą |
 | `scraper.js` | Duomenų bazės sudarymas, įrangos skirstymas į kategorijas, palyginimas su ankstesniu nuskaitymu |
 | `filter.html`, `filter.css`, `filter.js` | Filtro sąsaja |
 | `icons/` | Plėtinio piktogramos |
@@ -80,7 +87,8 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 
 - VW ir Audi rodoma tik papildoma (užsakyta) įranga – standartinės komplektacijos šios svetainės neskelbia.
   BMW rodoma visa įranga, standartinė pažymėta **std.**; kur yra speciali kaina, šalia perbraukta kaina be nuolaidos.
-- Naujai svetainei pridėti reikia aprašo `sites.js` faile ir domeno `hosts.js` bei `manifest.json` failuose.
+- Naujas sandėlis pridedamas aprašu `sites.js` faile ir domenu `hosts.js` bei `manifest.json` failuose –
+  žingsniai aprašyti [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-new-stock-site).
 - Pakeitus kategorijų taisykles `scraper.js`, paleiskite `npm test`.
 - Jei svetainė pakeis struktūrą, nuskaitymą reikės pataisyti `sites.js`.
 

@@ -6,7 +6,7 @@ body:
     id: site
     attributes:
       label: Site / Svetainė
-      options: [Volkswagen, Audi, BMW, All / Visos]
+      options: [Volkswagen, Audi, BMW, Other / Kita, All / Visos]
     validations:
       required: true
   - type: textarea
