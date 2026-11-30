@@ -1,0 +1,42 @@
+name: Bug report / Klaida
+description: Something does not work or shows wrong numbers
+labels: [bug]
+body:
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site / Svetainė
+      options: [Volkswagen, Audi, BMW, All / Visos]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Kas nutiko?
+      description: What you did, what you expected and what you saw. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: filter-url
+    attributes:
+      label: Filter link / Filtro nuoroda
+      description: Copy the filter tab address (the part after # keeps your filters).
+  - type: input
+    id: version
+    attributes:
+      label: Extension version / Plėtinio versija
+      description: chrome://extensions → this extension
+      placeholder: "1.4.0"
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Chrome version
+      placeholder: "131"
+  - type: textarea
+    id: console
+    attributes:
+      label: Errors / Klaidos
+      description: Any error shown in the filter, or in DevTools → Console on the filter tab.
+      render: text

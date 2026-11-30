@@ -1,0 +1,19 @@
+name: Feature or new site / Pasiūlymas ar nauja svetainė
+description: Suggest an improvement or another stock site to support
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like? / Ko norėtumėte?
+    validations:
+      required: true
+  - type: input
+    id: site-url
+    attributes:
+      label: Stock site URL (for a new site) / Sandėlio svetainės adresas
+      placeholder: https://...
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it useful? / Kuo tai naudinga?

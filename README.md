@@ -1,5 +1,14 @@
 # Sandėlio automobilių įrangos filtras (Chrome plėtinys): VW, Audi, BMW
 
+[![Tests](https://github.com/tumux/vw-stock-filter/actions/workflows/test.yml/badge.svg)](https://github.com/tumux/vw-stock-filter/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4)
+
+> **English:** a Chrome extension that filters Volkswagen, Audi and BMW **Lithuania** stock cars by
+> their optional equipment (AND/ANY), shows which cars can be bought now vs. are still in production,
+> tracks price changes between refreshes, compares cars side by side and exports CSV. Everything runs
+> locally in your browser. See [Contributing](CONTRIBUTING.md) to help.
+
 Filtras sandėlio automobiliams pagal **papildomą įrangą** (autonominis šildymas,
 sėdynių paketai, stoglangis ir t. t.), su IR / ARBA režimu ir skaičiais, kurie
 atsinaujina po kiekvieno paspaudimo.
@@ -64,7 +73,8 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 | `scraper.js` | Duomenų bazės sudarymas, įrangos skirstymas į kategorijas, palyginimas su ankstesniu nuskaitymu |
 | `filter.html`, `filter.css`, `filter.js` | Filtro sąsaja |
 | `icons/` | Plėtinio piktogramos |
-| `tests/` | Testai (kategorijos, duomenų bazė, pokyčiai, BMW duomenų skaitymas): `npm test` (Node 18+) |
+| `tests/` | Testai (kategorijos, duomenų bazė, pokyčiai, BMW duomenų skaitymas, metaduomenų suderinamumas): `npm test` (Node 18+) |
+| `.github/` | CI (testai kiekvienam push / PR), klaidų ir pasiūlymų šablonai |
 
 ## Pastabos
 
@@ -73,3 +83,28 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 - Naujai svetainei pridėti reikia aprašo `sites.js` faile ir domeno `hosts.js` bei `manifest.json` failuose.
 - Pakeitus kategorijų taisykles `scraper.js`, paleiskite `npm test`.
 - Jei svetainė pakeis struktūrą, nuskaitymą reikės pataisyti `sites.js`.
+
+## Privatumas
+
+- Plėtinys neturi serverio, paskyrų, analitikos ar sekimo.
+- Užklausos siunčiamos **tik** į `manifest.json` nurodytas sandėlio svetaines – tos pačios, kurias
+  atidarytumėte naršyklėje patys.
+- Nuskaityti duomenys ir nustatymai saugomi tik jūsų naršyklėje (`chrome.storage.local`).
+  Pašalinus plėtinį, jie ištrinami.
+
+## Teisinė pastaba
+
+Tai neoficialus, nepriklausomas projektas. Jis nesusijęs su Volkswagen AG, AUDI AG, BMW AG,
+jų atstovais ar prekiautojais, ir šios įmonės jo neremia. Prekių ženklai priklauso jų savininkams.
+Duomenys imami iš viešų sandėlio puslapių ir gali būti netikslūs ar pasenę – prieš perkant
+visada pasitikrinkite pas prekiautoją. Naudokite atsakingai ir laikykitės svetainių naudojimo sąlygų.
+
+## Prisidėti
+
+Klaidų pranešimai ir pasiūlymai laukiami – žr. [CONTRIBUTING.md](CONTRIBUTING.md),
+[elgesio kodeksą](CODE_OF_CONDUCT.md) ir [saugumo politiką](SECURITY.md).
+Pakeitimų istorija – [CHANGELOG.md](CHANGELOG.md).
+
+## Licencija
+
+[MIT](LICENSE) © 2026 Tomas Satas

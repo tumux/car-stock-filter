@@ -1,7 +1,30 @@
 {
   "name": "vw-stock-filter",
+  "version": "1.4.0",
   "private": true,
-  "description": "Chrome extension: equipment filter for VW / Audi Lithuania stock cars",
+  "description": "Chrome extension: equipment filter for Volkswagen, Audi and BMW Lithuania stock cars",
+  "license": "MIT",
+  "author": "Tomas Satas",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tumux/vw-stock-filter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tumux/vw-stock-filter/issues"
+  },
+  "homepage": "https://github.com/tumux/vw-stock-filter#readme",
+  "keywords": [
+    "chrome-extension",
+    "manifest-v3",
+    "volkswagen",
+    "audi",
+    "bmw",
+    "car-stock",
+    "lithuania"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "node --test \"tests/*.test.js\""
   }
