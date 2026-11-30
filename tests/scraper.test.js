@@ -212,3 +212,55 @@ test('audiFamily: groups Audi body/engine variants into one model family', () =>
   assert.equal(audiFamily('Audi A6 Sportback e-tron'), 'Audi A6');
   assert.equal(audiFamily('Audi A2 e-tron'), 'Audi A2');
 });
+
+test('availability: Škoda in stock / reserved / arriving', () => {
+  const { availability } = require('../scraper.js');
+  assert.deepEqual(availability('Yra sandėlyje'), { k: 'now', l: 'Galima įsigyti dabar' });
+  assert.deepEqual(availability('Yra sandėlyje · Rezervuota'), { k: 'res', l: 'Rezervuota (sandėlyje)' });
+  assert.deepEqual(availability('Automobilis atvyks į sandėlį'), { k: 'arr', l: 'Atvyksta į sandėlį' });
+  assert.deepEqual(availability('Automobilis atvyks į sandėlį · Rezervuota'), { k: 'arr', l: 'Atvyksta į sandėlį' });
+});
+
+test('skodaCar: maps the stock API record (fixture from sandelis.skoda.lt, Nov 2026)', () => {
+  const { skodaCar } = require('../sites.js');
+  const raw = require('./fixtures/skoda-car.json');
+  const c = skodaCar(raw);
+  assert.equal(c.id, 'T120733');
+  assert.equal(c.model, 'Fabia');
+  assert.equal(c.title, 'Škoda Fabia Selection');
+  assert.equal(c.price, 19390);
+  assert.equal(c.priceOld, 22660);
+  assert.equal(c.fu, 'Benzinas');
+  assert.equal(c.pw, '116 AG (85 kW)');
+  assert.equal(c.yr, '2027');
+  assert.equal(c.avail, 'Yra sandėlyje · Rezervuota');
+  assert.equal(c.dealer, 'VIEVI'); // a code the site itself does not name is kept as-is
+  // option codes are stripped and the colour line is not an option
+  assert.ok(c.opts.includes('Plieninis atsarginis ratas 185/65 R15, įrankių rinkinys ir keltuvas'));
+  assert.ok(!c.opts.some((o) => /Black Magic/.test(o)));
+  // standard equipment is listed as options too and marked as standard
+  assert.ok(c.std.length > 0 && c.std.every((s) => c.opts.includes(s)));
+  assert.ok(!c.std.some((s) => /Plieninis atsarginis/.test(s)));
+});
+
+test('skodaCar: arriving car, Estonian model words, known dealer code', () => {
+  const { skodaCar } = require('../sites.js');
+  const raw = require('./fixtures/skoda-car.json');
+  const c = skodaCar(Object.assign({}, raw, { staatus: '51', broneeritud: 'Ei', asukoht: 'ARX2', mudel: 'Octavia universaal', soodushind: 0 }));
+  assert.equal(c.avail, 'Automobilis atvyks į sandėlį');
+  assert.equal(c.model, 'Octavia Combi');
+  assert.equal(c.dealer, 'UAB Arx Auto, Vilnius, Dubliškių g.');
+  assert.equal(c.price, 22660);
+  assert.equal(c.priceOld, null);
+});
+
+test('classify: Škoda standard-equipment vocabulary', () => {
+  const cat = (s) => CATS[classify(s)];
+  assert.equal(cat('Kelio ženklų atpažinimas'), 'Asistentai ir parkavimas');
+  assert.equal(cat('Elektromechaninis stovėjimo stabdys su „Autohold“ funkcija'), 'Važiuoklė ir pavarų dėžė');
+  assert.equal(cat('Juodos spalvos stogo bėgiai'), 'Eksterjeras ir dizainas');
+  assert.equal(cat('Galinis valytuvas su plovimo funkcija'), 'Priekaba, durys, krovinys');
+  assert.equal(cat('Akinių dėklas'), 'Sėdynės ir salonas');
+  assert.equal(cat('„Wireless SmartLink“'), 'Multimedija ir ryšys');
+  assert.equal(cat('2-stipinų multifunkcinis šildomas odinis vairas'), 'Šildymas ir žiema');
+});

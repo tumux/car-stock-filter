@@ -107,7 +107,7 @@
       c._o = {};
       c.o.forEach((i) => { c._o[i] = 1; });
       c._s = {};
-      (c.s || []).forEach((i) => { c._s[i] = 1; }); // standard equipment (BMW only)
+      (c.s || []).forEach((i) => { c._s[i] = 1; }); // standard equipment (BMW, Škoda)
       c._n = norm([c.t, c.m, c.d, c.tr, c.col, c.vin, c.dl, c.pw].join(' '));
       c.chg = DB.prev ? CHG[c.ch] || '' : '';
       const A = self.CSFScraper.availability(c.av); // re-derived on load, like categories
@@ -116,9 +116,9 @@
       byId.set(String(c.id), c);
     });
     const nFailed = C.filter((c) => c.f).length;
-    // Does this site say whether a car can be bought now or is still being built? (VW, Audi: yes; BMW: no)
+    // Does this site say whether a car can be bought now or is still being built? (VW, Audi, Škoda: yes; BMW: no)
     const hasAvail = C.some((c) => c.avk);
-    const AV = { now: ['✓', 'galima įsigyti dabar'], way: ['🚚', 'pakeliui į saloną'], prod: ['🏭', 'gamyboje'], other: ['•', 'kita būsena'], '': ['?', 'nenurodyta'] };
+    const AV = { now: ['✓', 'galima įsigyti dabar'], res: ['🔒', 'rezervuota'], way: ['🚚', 'pakeliui į saloną'], arr: ['⏳', 'atvyksta į sandėlį'], prod: ['🏭', 'gamyboje'], other: ['•', 'kita būsena'], '': ['?', 'nenurodyta'] };
 
     const FAC = [['avl', 'Prieinamumas'], ['fam', 'Modelio šeima'], ['m', 'Modelis'], ['tr', 'Komplektacija'], ['fu', 'Degalai'],
       ['gb', 'Pavarų dėžė'], ['dl', 'Salonas'], ['yr', 'Metai']];
@@ -285,7 +285,7 @@
       if (hasAvail) {
         const by = {};
         res.forEach((c) => { by[c.avk] = (by[c.avk] || 0) + 1; });
-        $('avsum').innerHTML = ['now', 'way', 'prod', 'other', ''].filter((k) => by[k])
+        $('avsum').innerHTML = ['now', 'res', 'way', 'arr', 'prod', 'other', ''].filter((k) => by[k])
           .map((k) => '<span class="avs av-' + (k || 'none') + '">' + AV[k][0] + ' ' + by[k] + ' ' + AV[k][1] + '</span>').join('');
       }
       $('cntnote').textContent = nFailed && (selIds.length || missing.length)

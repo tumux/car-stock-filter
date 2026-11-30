@@ -7,7 +7,7 @@
 > **English:** a Chrome extension that filters car makers' **Lithuanian** stock by equipment
 > (AND/ANY), shows which cars can be bought now vs. are still in production, tracks price changes
 > between refreshes, compares cars side by side and exports CSV. Supported stock sites grow over time:
-> Volkswagen, Audi and BMW today, Škoda next. Everything runs locally in your browser.
+> Volkswagen, Audi, Škoda and BMW today. Everything runs locally in your browser.
 > See [Contributing](CONTRIBUTING.md) to help or to add a site.
 
 Chrome plėtinys, kuris gamintojų sandėlio svetainėse rastus automobilius leidžia filtruoti pagal
@@ -22,10 +22,10 @@ Visi sandėliai rodomi vienoje vienodoje sąsajoje, o palaikomų sandėlių sąr
 | Volkswagen | https://stock.volkswagenbaltic.eu/lt (visi Lietuvos salonai) | ✅ palaikoma |
 | Audi | https://stock.audi.lt/lt (nauji Audi salonuose) | ✅ palaikoma |
 | BMW | https://www.bmw.lt/lt/topics/offers-and-services/bmw-online-store.html (duomenys iš įterptos parduotuvės bmwstore-lt.quadratura.se) | ✅ palaikoma |
-| Škoda | – | 🔜 planuojama |
+| Škoda | https://sandelis.skoda.lt/lt/search (visi Lietuvos salonai) | ✅ palaikoma |
 
 Ko galima tikėtis iš kiekvieno sandėlio, priklauso nuo to, ką skelbia pati svetainė: pvz., BMW nerodo
-prieinamumo, o VW ir Audi nerodo standartinės įrangos (žr. [Pastabos](#pastabos)).
+prieinamumo, VW ir Audi nerodo standartinės įrangos, o Škoda rodo ir standartinę įrangą, ir rezervacijas (žr. [Pastabos](#pastabos)).
 Norite kito sandėlio? [Pasiūlykite](https://github.com/tumux/car-stock-filter/issues/new?template=feature_request.yml).
 
 ## Įdiegimas
@@ -44,7 +44,7 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 - Filtro viršuje galima persijungti tarp palaikomų sandėlių.
 - Pirmą kartą filtras nuskaito visus automobilius ir išsaugo kopiją
   (VW ~2–3 min., Audi ~4–5 min. – Audi svetainė blokuoja per greitas užklausas,
-  todėl skaitoma lėčiau; BMW – kelios sekundės, nes visa įranga gaunama kartu su sąrašu).
+  todėl skaitoma lėčiau; Škoda ir BMW – kelios sekundės, nes duomenys gaunami iš jų JSON API).
   Vėliau atsidaro iš karto.
 - **⟳ Atnaujinti duomenis** – iš naujo nuskaito sandėlį. Jei nepavyksta, išsaugoti duomenys lieka
   nepakeisti (mygtukas „Grįžti prie išsaugotų duomenų“).
@@ -62,7 +62,10 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 - **Audi modelio šeima**: Audi svetainė kiekvieną kėbulo/variklio variantą rodo kaip atskirą modelį
   (pvz. „Q5“ – tai Q5 SUV, Q5 SUV e-hybrid, Q5 Sportback ir Q5 Sportback e-hybrid). Filtras
   „Modelio šeima“ juos sujungia.
-- Jei Audi ar BMW grąžina mažiau automobilių, nei pati skelbia, nuskaitymas nutraukiamas su klaida –
+- **Škoda rezervacijos**: sandėlyje esantys, bet rezervuoti automobiliai rodomi atskira būsena
+  „🔒 Rezervuota (sandėlyje)“ ir į „✓ galima įsigyti dabar“ neįskaičiuojami. Dar neatvykę Škodos automobiliai –
+  „⏳ Atvyksta į sandėlį“ (svetainė neskiria gamybos nuo kelionės).
+- Jei Audi, Škoda ar BMW grąžina mažiau automobilių, nei pati skelbia, nuskaitymas nutraukiamas su klaida –
   nepilnas sąrašas neišsaugomas.
 - **Palyginti**: pažymėkite 2–4 automobilius – lentelė parodo, kuo skiriasi jų įranga.
 - **⬇ CSV** – rodomi automobiliai atsisiunčiami Excel failu.
@@ -86,7 +89,7 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 ## Pastabos
 
 - VW ir Audi rodoma tik papildoma (užsakyta) įranga – standartinės komplektacijos šios svetainės neskelbia.
-  BMW rodoma visa įranga, standartinė pažymėta **std.**; kur yra speciali kaina, šalia perbraukta kaina be nuolaidos.
+  BMW ir Škoda rodoma visa įranga, standartinė pažymėta **std.**; kur yra speciali kaina, šalia perbraukta kaina be nuolaidos.
 - Naujas sandėlis pridedamas aprašu `sites.js` faile ir domenu `hosts.js` bei `manifest.json` failuose –
   žingsniai aprašyti [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-new-stock-site).
 - Pakeitus kategorijų taisykles `scraper.js`, paleiskite `npm test`.

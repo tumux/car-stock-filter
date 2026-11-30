@@ -102,5 +102,7 @@ label.o .k .now{color:var(--hitb);font-size:11.5px;margin-left:3px}
 .av-now{background:var(--hit);color:var(--hitb)}
 .av-way{background:var(--new);color:var(--newb)}
 .av-prod{background:var(--warn);color:var(--warnb)}
+.av-arr{background:var(--new);color:var(--newb)}
+.av-res{background:var(--bad);color:var(--badb)}
 .av-other,.av-none{background:var(--bg);color:var(--mut)}
 #cntmode{margin:2px 0 6px}

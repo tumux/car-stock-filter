@@ -2,7 +2,7 @@
 // { id, model, title, desc, img, price (number|null), priceOld?, fu, tr, pw, gb, yr, col, int, vin, dealer, avail,
 //   opts: [], std?: [], fail? }
 // `priceOld` is the list price when a lower campaign/special price is shown; `std` lists the opts
-// the site marks as standard equipment (only BMW publishes that).
+// the site marks as standard equipment (only BMW and Škoda publish that).
 // `fail: true` means the car's equipment page could not be read even after a retry pass.
 // storeKey values keep their original "vwsf_" prefix (the project was first called vw-stock-filter):
 // renaming them would orphan every user's saved stock data and change history.
@@ -291,6 +291,98 @@
     }
   };
 
-  root.CSF_SITES = { vw, audi, bmw };
-  if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar, audiFamily };
+  // ---------------- Škoda ----------------
+  // sandelis.skoda.lt is a React app over a JSON API shared with the Estonian/Latvian stores, so the
+  // raw field names and some values are Estonian (staatus "Laos" = in stock, broneeritud "Jah" = yes).
+  //   api.php?modelCount=true      -> { modelGroup: [count] }  (what the site reports in total)
+  //   api.php?search=1&bld=kamplt  -> { komnr: car }           (all cars, no equipment)
+  //   api.php?komnrs=a,b,c         -> { komnr: car }           (with lisavarustus / standardvarustus)
+  const SKODA_BASE = 'https://sandelis.skoda.lt';
+  const SKODA_FUEL = { bensiin: 'Benzinas', diisel: 'Dyzelinas', 'hübriid': 'Hibridas', elekter: 'Elektra' };
+  // Dealer codes as the site itself names them (its getCarLocation); other codes are shown as-is.
+  const SKODA_DEALERS = {
+    BALTIEVA: 'UAB Baltieva, Kaunas', KLAIP: 'UAB Hokla, Klaipėda', PANE: 'UAB Atra, Panevėžys',
+    'ŠIAU': 'UAB Igtisos prekyba, Šiauliai', ALYT: 'UAB Autodeta ir Ko, Alytus',
+    ARX1: 'UAB Arx Auto, Vilnius, Geležinio vilko g.', ARX2: 'UAB Arx Auto, Vilnius, Dubliškių g.'
+  };
+  const SKODA_BATCH = 20; // cars per komnrs= request
+
+  // Availability in the site's own words (see availability() in scraper.js):
+  // a week number means the car is still coming ("Automobilis atvyks į sandėlį"), "Laos" means it is in stock;
+  // reserved cars carry "Rezervuota" next to that.
+  function skodaAvail(c) {
+    const coming = /^\d+$/.test(String(c.staatus).trim());
+    const reserved = String(c.broneeritud || '').toLowerCase() === 'jah';
+    if (coming) return 'Automobilis atvyks į sandėlį' + (reserved ? ' · Rezervuota' : '');
+    return 'Yra sandėlyje' + (reserved ? ' · Rezervuota' : '');
+  }
+
+  // Maps one API car (search or komnrs record) to the common raw format.
+  function skodaCar(c) {
+    const lt = (o) => clean(o && o.lt);
+    const strip = (s) => clean(String(s).replace(/^[A-Z0-9]{2,6}\s+-\s+/, '')); // "PLD - Šildomas vairas" -> text
+    // The colour comes as its own "1Z1Z - Black Magic" line; it is the car's colour, not an option.
+    const extra = (c.lisavarustus || []).filter((s) => !c.varvi_kood || String(s).indexOf(c.varvi_kood + ' ') !== 0).map(strip);
+    const std = [].concat(...Object.values(c.standardvarustus || {})).map(clean);
+    const kw = +c.Power_kw || 0;
+    const my = /\bMY(\d{2})\b/.exec(c.mudelikoodi_lisavarustuse_grupp || '');
+    const loc = clean(c.asukoht);
+    const price = +c.soodushind || +c.tavahind || null;
+    return {
+      id: c.filters && c.filters.komnr, vin: '',
+      model: clean(c.mudel).replace(/\s+universaal$/i, ' Combi').replace(/\s+luukpära$/i, ''),
+      title: 'Škoda ' + lt(c.setname),
+      desc: lt(c.setdescription),
+      img: (c.images || [])[0] || '',
+      price,
+      priceOld: +c.tavahind > price ? +c.tavahind : null,
+      fu: SKODA_FUEL[c.kutus] || clean(c.kutus),
+      tr: clean(c.varustusaste),
+      gb: clean(c.kaigukast) === 'automaat' ? 'AUT' : clean(c.kaigukast),
+      pw: kw ? Math.round(kw / 0.7355) + ' AG (' + kw + ' kW)' : '',
+      yr: my ? '20' + my[1] : '',
+      col: clean(c.varvi_kirjeldus), int: clean(c.sisu_kirjeldus),
+      dealer: loc ? SKODA_DEALERS[loc] || loc : '',
+      avail: skodaAvail(c),
+      opts: extra.concat(std).filter(Boolean),
+      std: std.filter(Boolean)
+    };
+  }
+
+  const skoda = {
+    id: 'skoda',
+    name: 'Škoda',
+    base: SKODA_BASE,
+    storeKey: 'vwsf_db_skoda',
+    hasStandard: true,
+    carUrl: (id) => SKODA_BASE + '/lt/' + encodeURIComponent(id) + '/',
+    async scrape(onProgress) {
+      onProgress('Kraunamas Škoda sandėlio sąrašas…', 0);
+      const counts = await getJSON(SKODA_BASE + '/api.php?modelCount=true', (x) => x && typeof x === 'object' && !Array.isArray(x));
+      const expected = Object.values(counts).reduce((s, v) => s + (+(Array.isArray(v) ? v[0] : v) || 0), 0);
+      const list = await getJSON(SKODA_BASE + '/api.php?search=1&bld=kamplt&v3&orderby=', (x) => x && typeof x === 'object' && !Array.isArray(x));
+      const ids = Object.keys(list);
+      if (ids.length !== expected) throw new Error('gauta ' + ids.length + ' iš ' + expected + ' Škoda automobilių – bandykite dar kartą');
+      const cars = ids.map((k) => ({ komnr: k }));
+      const fetchBatch = async (batch) => {
+        const j = await getJSON(SKODA_BASE + '/api.php?komnrs=' + batch.map((b) => encodeURIComponent(b.komnr)).join(',') + '&orderby=',
+          (x) => x && typeof x === 'object' && batch.every((b) => x[b.komnr] && Array.isArray(x[b.komnr].lisavarustus)));
+        batch.forEach((b) => { b.car = skodaCar(j[b.komnr]); });
+      };
+      const batches = [];
+      for (let i = 0; i < cars.length; i += SKODA_BATCH) batches.push(cars.slice(i, i + SKODA_BATCH));
+      let n = 0;
+      const failed = await pool(batches, async (b) => { await fetchBatch(b); }, () => {
+        n++; onProgress('Įranga: ' + Math.min(n * SKODA_BATCH, cars.length) + ' / ' + cars.length, 0.1 + n / batches.length * 0.85);
+      }, 2, 300);
+      // Cars of failed batches: one by one, slowly; those still failing are marked fail (never silently empty).
+      const left = [].concat(...failed);
+      await detailPass(left, (b) => fetchBatch([b]), onProgress, 1, 600);
+      const out = cars.map((b) => b.car || Object.assign(skodaCar(list[b.komnr]), { opts: [], std: [], fail: true }));
+      return { cars: out, errors: out.filter((c) => c.fail).length };
+    }
+  };
+
+  root.CSF_SITES = { vw, audi, skoda, bmw };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar, audiFamily, skodaCar };
 })(typeof self !== 'undefined' ? self : globalThis);

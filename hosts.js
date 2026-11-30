@@ -4,6 +4,7 @@
 self.CSF_HOSTS = {
   'stock.volkswagenbaltic.eu': 'vw',
   'stock.audi.lt': 'audi',
+  'sandelis.skoda.lt': 'skoda',
   'www.bmw.lt': 'bmw',
   'bmwstore-lt.quadratura.se': 'bmw'
 };

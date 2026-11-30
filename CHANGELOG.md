@@ -6,14 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Changed
-- Project renamed from `vw-stock-filter` to `car-stock-filter`: supported stock sites are a growing
-  product feature (Škoda planned next). Extension name no longer lists brands; saved data is kept.
+## [1.5.0] - 2026-11-30
 
 ### Added
+- Škoda Lithuania stock (sandelis.skoda.lt): all cars with optional and standard equipment from the
+  site's JSON API in a few seconds; refresh fails if the list does not match the site's model counts.
+- Availability statuses "Rezervuota (sandėlyje)" (in stock but reserved, not counted as buy-now) and
+  "Atvyksta į sandėlį" (coming to stock).
+- Categoriser: Škoda standard-equipment vocabulary ("Other" 73 → 3 of 603 Škoda options).
 - Open-source project files: MIT license, contributing guide, code of conduct, security policy,
   issue and pull-request templates, CI running the tests on Node 18/20/22.
 - Test that `manifest.json`, `package.json` and `hosts.js` agree (version, hosts).
+
+### Changed
+- Project renamed from `vw-stock-filter` to `car-stock-filter`: supported stock sites are a growing
+  product feature. Extension name no longer lists brands; saved data is kept.
 
 ## [1.4.0] - 2026-11-29
 
@@ -58,7 +65,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - First tracked version: equipment filter for Volkswagen and Audi Lithuania stock cars.
 
-[Unreleased]: https://github.com/tumux/car-stock-filter/compare/b47c3bc...HEAD
+[Unreleased]: https://github.com/tumux/car-stock-filter/commits/main
+[1.5.0]: https://github.com/tumux/car-stock-filter/compare/b47c3bc...main
 [1.4.0]: https://github.com/tumux/car-stock-filter/compare/f81588d...b47c3bc
 [1.3.0]: https://github.com/tumux/car-stock-filter/compare/daf9e2a...f81588d
 [1.2.0]: https://github.com/tumux/car-stock-filter/compare/a62c2ee...daf9e2a

@@ -1,0 +1,53 @@
+{
+ "kirjeldus": "Fabia Selection 1,0 TSI 85kW 6-man",
+ "varvi_kood": "1Z1Z",
+ "varvi_kirjeldus": "Black Magic metalizuota",
+ "sisu_kood": "NQ",
+ "sisu_kirjeldus": "„Loft“ tekstiliniai juodos spalvos apmušalai",
+ "staatus": "Laos",
+ "soodushind": 19390,
+ "tavahind": 22660,
+ "mudelikoodi_lisavarustuse_grupp": "PJ3D MY27",
+ "mudel": "Fabia",
+ "varustusaste": "Selection",
+ "Power_kw": 85,
+ "kaigukast": "6-MAN",
+ "kutus": "bensiin",
+ "broneeritud": "Jah",
+ "asukoht": "VIEVI",
+ "setname": {
+  "et": "Fabia Selection",
+  "ru": "Fabia Selection",
+  "lv": "Fabia Selection",
+  "lt": "Fabia Selection"
+ },
+ "setdescription": {
+  "et": "1,0 TSI, 85kW, 6-MAN, bensiin",
+  "ru": "1,0 TSI, 85kW, 6-MAN, бензин",
+  "lv": "1,0 TSI, 85kW, 6-MAN, Benzīns",
+  "lt": "1,0 TSI, 85kW, 6-MAN, benzinas"
+ },
+ "lisavarustus": [
+  "1Z1Z - Black Magic metalizuota",
+  "PJA - Plieninis atsarginis ratas 185/65 R15,  įrankių rinkinys ir keltuvas",
+  "PLD - 2-stipinų multifunkcinis šildomas odinis vairas su radijo ir telefono valdymu. Tik su PHB/PUH/PUI",
+  "PUB - Park & Go II: KESSY - beraktė užrakinimo ir užvedimo sistema, priekinė ir galinė parkavimo sistema, galinio vaizdo kamera, Drive Mode Select",
+  "PUH - Žiemos paketas - šildomos priekinės sėdynės, automatiškai tamsėjantis vidinis galinio vaizdo veidrodis, CLIMATRONIC automatinė 2-ų zonų oro kondicionavimo sistema; Su PLD/PLH/PLE/PLI."
+ ],
+ "standardvarustus": {
+  "GARSO IR MULTIMEDIJOS SISTEMOS": [
+   "8” spalvotas informacijos ir pramogų ekranas",
+   "Technology paketas: audiosistema - 4 priekiniai garsiakalbiai, 2 galiniai garsiakalbiai, SMART LINK  sąsaja (belaidė su Apple), \"Bluetooth®\" laisvų rankų sistema mobiliajam telefonui"
+  ],
+  "KOMFORTAS IR FUNKCIONALUMAS": [
+   "Priekiniai elektra valdomi langai",
+   "Galiniai elektra valdomi langai"
+  ]
+ },
+ "images": [
+  "https://kampaania.skoda.ee/model_images/PJ3/D/1Z1Z/ROTARE_HALL/R1.webp"
+ ],
+ "filters": {
+  "komnr": "T120733"
+ }
+}

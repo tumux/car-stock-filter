@@ -15,16 +15,16 @@
     [0, /šild|žiemos|šilum|heat|winter|autonomin/],
     [1, /kondicion|climatronic|klimat/],
     [2, new RegExp('sėdyn|sėdim|' + B + 'seat|' + B + 'oda\\s|' + B + 'odos|vairas|porank|kilimėl|interior|interjer|vidaus aplinkos|vietų paketas|apmuš|artvelours|leather|staliuk|daiktadėž|grindų danga|grindys|ranktūr|' +
-      'fine-?wood|fineline|carbon fibre|vidaus dekor|vidaus apdail|apdailos juostel|lubos|lubų|lubø|alcantara|prietais|puodel|diržai|juosmens|masaž|priekinė panelė')],
-    [3, /asist|assist|iq\.drive|kamer|parkav|atstum|saugum|technologij|signalizac|alarm|keyless|rakt|comfort key|travel|lane|area view|acc\b|pre sense|aktyvioji apsauga|aktyvi apsauga|active guard|pėstiesiems|oro pagalv|apsaugos sistem|automatic lock/],
-    [4, /švies(?!i\s|ios\s|aus\s)|žibint|light|apšviet|apšviečia|aplinką sudarančio|ambient/],
+      'fine-?wood|fineline|carbon fibre|vidaus dekor|vidaus apdail|apdailos juostel|lubos|lubų|lubø|alcantara|prietais|puodel|diržai|juosmens|masaž|priekinė panelė|pedal|akin\\S* dėkl|vairo aukšt')],
+    [3, /asist|assist|iq\.drive|kamer|parkav|atstum|saugum|technologij|signalizac|alarm|keyless|rakt|comfort key|travel|lane|area view|acc\b|pre sense|aktyvioji apsauga|aktyvi apsauga|active guard|pėstiesiems|oro pagalv|apsaugos sistem|automatic lock|kelio ženkl|pagalbos iškviet|pagalbos skambuč|e-call|emergency call|stabilumo kontrol|driver alert|nuovarg|greičio palaikym|eismo juost|traffic alert|imobil|kruiz|cruise|speed limiter|įkalnės|kelių pagalv|neužsegt|lietaus jutikl/],
+    [4, /švies(?!i\s|ios\s|aus\s)|žibint|light|apšviet|apšviečia|aplinką sudarančio|ambient|lemput/],
     [5, new RegExp('ratlank|padang|' + B + 'ratas|ratų varžt|wheel|tire|tyre|spoke|ratl\\.')],
-    [6, /navig|radij|garso|garsiak|harman|connect|ekran|telefon|sound|discover|composition|carplay|ready 2|skubios pagalbos|informacijos ir pramog|mmi|virtual cockpit|bang & olufsen|b&o|phone box|live cockpit|live professional|vairuotojo erdv|esim|telepaslaug|teleservis|\bdab\b|infotainment|tiuner|vaizdo registrator|digital premium|pagalbos skambut/],
+    [6, /navig|radij|garso|garsiak|harman|connect|ekran|telefon|sound|discover|composition|carplay|ready 2|skubios pagalbos|informacijos ir pramog|mmi|virtual cockpit|bang & olufsen|b&o|phone box|live cockpit|live professional|vairuotojo erdv|esim|telepaslaug|teleservis|\bdab\b|infotainment|tiuner|vaizdo registrator|digital premium|pagalbos skambut|smartlink|usb|bluetooth|12 v lizd/],
     [7, /stikl|stoglang|langa|lango|tamsin|stogas|privacy|langų|užuolaid|užolaid/],
-    [8, /priekab|kabl|krovin|bagaž|trailer|durys|durų|tailgate|easy open|pakoja|purvasaug|dugno|underbody|durel/],
+    [8, /priekab|kabl|krovin|bagaž|trailer|durys|durų|tailgate|easy open|pakoja|purvasaug|dugno|underbody|durel|valytuv|vilkt|frunk/],
     [12, /kabel|charg|įkrovimo sistem|kištuk|sieninis laikiklis|wallbox|įkrovimo lizd|dvikryptis įkrov|vehicle-to-load|įkrovimas|kintamosios srovės/],
-    [13, /eksterjer|išorinės dalys|išorinių veidrodž|veidrod|dekoratyvin|intarp|stiliaus paketas|black style|dizaino paketas|optikos paketas|nudaž|dažyt|žiedai|stogo bėgel|suport|kėbulo spalv|(^|[\s„"])advanced|edition|be modelio pavadinimo|shadow ?line|aptakas|grotel|iconic glow|modelio pavadinim|modelio ženkl|stogo laikikl|išorės apdail/],
-    [14, /steptronic|pavarų dėž|pavarų$|transmisij|diferencial|mild hybrid|mhev|išmetimo|degalų bak|pakab|stabdž|vairo mechanizm|vairuojami galiniai|galiniai vairuojami|steering|m drive/],
+    [13, /eksterjer|išorinės dalys|išorinių veidrodž|veidrod|dekoratyvin|intarp|stiliaus paketas|black style|dizaino paketas|optikos paketas|nudaž|dažyt|žiedai|stogo bėg|chromuot|buferi|ratų ark|spoiler|suport|kėbulo spalv|(^|[\s„"])advanced|edition|be modelio pavadinimo|shadow ?line|aptakas|grotel|iconic glow|modelio pavadinim|modelio ženkl|stogo laikikl|išorės apdail/],
+    [14, /steptronic|pavarų dėž|pavarų$|transmisij|diferencial|mild hybrid|mhev|išmetimo|degalų bak|pakab|stabdž|vairo mechanizm|vairuojami galiniai|galiniai vairuojami|steering|m drive|vairo stiprint|stovėjimo stabd|autohold|vairavimo režim|važiavimo režim|važiavimo profil|driving mode|drive mode|varantieji/],
     [9, /(^|[\s„"])tech(\s|“|"|$)/],
     [9, /paket|package|pack/]
   ];
@@ -98,12 +98,16 @@
   //   now  = can be bought right away ("Galite įsigyti jau dabar")
   //   way  = on its way to the dealer ("Pakeliui į saloną")
   //   prod = still being built ("Gamyboje …")
+  //   arr  = coming to stock, not split into built / shipped (Škoda: "Automobilis atvyks į sandėlį")
+  //   res  = in stock but reserved by someone (Škoda: "Yra sandėlyje · Rezervuota")
   //   ''   = the site does not say (VW cars whose dealer is chosen on the page, BMW)
   // Any other text is kept exactly as the site wrote it (k 'other'), never guessed into a status.
   function availability(text) {
     const t = String(text || '').replace(/\s+/g, ' ').trim();
     if (!t || t === 'Nenurodyta') return { k: '', l: 'Nenurodyta' };
-    if (/įsigyti jau dabar/i.test(t)) return { k: 'now', l: 'Galima įsigyti dabar' };
+    if (/^yra sandėlyje · rezervuota/i.test(t)) return { k: 'res', l: 'Rezervuota (sandėlyje)' };
+    if (/įsigyti jau dabar|^yra sandėlyje$/i.test(t)) return { k: 'now', l: 'Galima įsigyti dabar' };
+    if (/^automobilis atvyks į sandėlį/i.test(t)) return { k: 'arr', l: 'Atvyksta į sandėlį' };
     if (/pakeliui/i.test(t)) return { k: 'way', l: 'Pakeliui į saloną' };
     if (/^gamyboje/i.test(t)) return { k: 'prod', l: 'Gamyboje' };
     return { k: 'other', l: t };
