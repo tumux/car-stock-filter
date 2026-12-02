@@ -292,3 +292,12 @@ test('crossCompare: car with unread equipment is null and does not block "shared
   assert.equal(res[0].cells[2], null);
   assert.equal(res[0].cells[0][0].shared, true);
 });
+
+test('vwEngine: engine size from the VW list text', () => {
+  const { vwEngine } = require('../sites.js');
+  assert.equal(vwEngine('Tiguan, 1.5l benzinas, 150AG, automatinė DSG', 'Benzinas'), '1.5 l');
+  assert.equal(vwEngine('Tiguan, 2l benzinas, 204AG, automatinė DSG, 4Motion', 'Benzinas'), '2.0 l');
+  assert.equal(vwEngine('Naujasis Tayron, 1.5l plug-in hibridas, 272AG, automatinė DSG', 'Plug-in Hibridas'), '1.5 l');
+  assert.equal(vwEngine('ID.7, elektra, 286AG, automatinė', 'Elektra'), 'Elektromobilis');
+  assert.equal(vwEngine('', 'Benzinas'), '', 'no text, no guess');
+});

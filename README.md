@@ -59,6 +59,8 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
   rodoma, kiek automobilių ją turi, ir **✓N** – kiek iš jų galima įsigyti dabar.
 - **Kaip skaičiuojama**: IR režimu skaičius prie opcijos – kiek iš dabar rodomų automobilių ją turi;
   ARBA režimu – kiek automobilių pagal pagrindinius filtrus ją turi.
+- **VW komplektacija ir variklio tūris**: filtrai „Komplektacija“ (Life, R-line, Style, Elegance…) ir
+  „Variklio tūris“ (1.0 l, 1.5 l, 2.0 l…; elektromobiliai – atskira reikšmė) rodomi atskleisti.
 - **Audi modelio šeima**: Audi svetainė kiekvieną kėbulo/variklio variantą rodo kaip atskirą modelį
   (pvz. „Q5“ – tai Q5 SUV, Q5 SUV e-hybrid, Q5 Sportback ir Q5 Sportback e-hybrid). Filtras
   „Modelio šeima“ juos sujungia.

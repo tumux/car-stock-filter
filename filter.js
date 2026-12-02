@@ -117,6 +117,7 @@
       const A = self.CSFScraper.availability(c.av); // re-derived on load, like categories
       c.avk = A.k; c.avl = A.l;
       c.fam = SITE.family ? SITE.family(c.m) : ''; // only Audi spreads one model over several entries
+      c.eng = SITE.engine ? SITE.engine(c.d, c.fu) : ''; // engine size (VW writes it in every car's text)
       byId.set(String(c.id), c);
     });
     const nFailed = C.filter((c) => c.f).length;
@@ -124,11 +125,11 @@
     const hasAvail = C.some((c) => c.avk);
     const AV = { now: ['✓', 'galima įsigyti dabar'], res: ['🔒', 'rezervuota'], way: ['🚚', 'pakeliui į saloną'], arr: ['⏳', 'atvyksta į sandėlį'], prod: ['🏭', 'gamyboje'], other: ['•', 'kita būsena'], '': ['?', 'nenurodyta'] };
 
-    const FAC = [['avl', 'Prieinamumas'], ['fam', 'Modelio šeima'], ['m', 'Modelis'], ['tr', 'Komplektacija'], ['fu', 'Degalai'],
+    const FAC = [['avl', 'Prieinamumas'], ['fam', 'Modelio šeima'], ['m', 'Modelis'], ['tr', 'Komplektacija'], ['eng', 'Variklio tūris'], ['fu', 'Degalai'],
       ['gb', 'Pavarų dėžė'], ['dl', 'Salonas'], ['yr', 'Metai']];
     if (DB.prev) FAC.unshift(['chg', 'Pokyčiai nuo ' + fmtDate(DB.prev.date)]);
     let sel = {}, missing = [], mode = 'all', limit = PAGE, cmp = cmpSaved.slice(0, CMP_MAX), lastRes = [], selIds = [];
-    const open = { 0: true }, fopen = { avl: true };
+    const open = { 0: true }, fopen = { avl: true, tr: true, eng: true };
     const st = { q: '', oq: '', min: 0, max: 0, sort: 'p1', f: {} };
     FAC.forEach((f) => { st.f[f[0]] = {}; });
 
@@ -444,7 +445,7 @@
     $('csv').onclick = () => {
       const cols = [['Modelis', (c) => c.m], ['Pavadinimas', (c) => c.t], ['Aprašymas', (c) => c.d], ['Kaina €', (c) => c.p], ['Kaina be nuolaidos €', (c) => c.po],
         ['Ankstesnė kaina €', (c) => c.pp], ['Pokytis', (c) => c.chg], ['Degalai', (c) => c.fu], ['Komplektacija', (c) => c.tr],
-        ['Galia', (c) => c.pw], ['Pavarų dėžė', (c) => c.gb], ['Metai', (c) => c.yr], ['Spalva', (c) => c.col],
+        ['Variklio tūris', (c) => c.eng], ['Galia', (c) => c.pw], ['Pavarų dėžė', (c) => c.gb], ['Metai', (c) => c.yr], ['Spalva', (c) => c.col],
         ['Interjeras', (c) => c.int], ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.avl], ['VIN', (c) => c.vin],
         ['Pirmą kartą matytas', (c) => String(c.fs || '').slice(0, 10)], ['Nuoroda', (c) => SITE.carUrl(c.id)],
         [SITE.hasStandard ? 'Įranga' : 'Papildoma įranga', (c) => (c.f ? 'NENUSKAITYTA' : c.o.map((i) => O[i].l + (c._s[i] ? ' (std.)' : '')).join(' | '))]];

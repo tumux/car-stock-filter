@@ -10,8 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Compare cars from different makers (e.g. an Audi with a BMW): the comparison list is shared by
   all stock sites. Mixed comparisons group equipment by category per car, mark identically named
   equipment with ✓, and warn when a maker publishes only optional equipment.
+- Volkswagen: "Variklio tūris" (engine size) filter, read from each car's list text (1.0 / 1.5 / 2.0 /
+  3.0 l; electric cars as "Elektromobilis"); also a CSV column. Works on already saved data.
 
 ### Changed
+- "Komplektacija" (trim: Life, R-line, Style…) and "Variklio tūris" filters start expanded.
 - The comparison list is kept in extension storage instead of the page's `#hash`, so older bookmarks
   no longer restore it. Marked cars that left the stock are dropped from the list.
 

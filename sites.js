@@ -77,11 +77,21 @@
 
   // ---------------- Volkswagen ----------------
   const VW_BASE = 'https://stock.volkswagenbaltic.eu';
+  // Engine size from the list text the site writes for every car:
+  // "Tiguan, 1.5l benzinas, 150AG, automatinė DSG" -> "1.5 l"; "2l" -> "2.0 l" (so 2l and 2.0l are one value).
+  // Electric cars have no engine size ("ID.7, elektra, 286AG"): they get their own value instead of none.
+  // Derived when data is shown, so it also works on already saved data.
+  const vwEngine = (desc, fuel) => {
+    const m = /,\s*(\d+(?:[.,]\d)?)\s?l\s/i.exec(String(desc || ''));
+    if (m) return (+m[1].replace(',', '.')).toFixed(1) + ' l';
+    return /^elektra$/i.test(String(fuel || '').trim()) ? 'Elektromobilis' : '';
+  };
   const vw = {
     id: 'vw',
     name: 'Volkswagen',
     base: VW_BASE,
     storeKey: 'vwsf_db',
+    engine: vwEngine,
     carUrl: (id) => VW_BASE + '/lt?car_id=' + encodeURIComponent(id),
     async scrape(onProgress) {
       const cars = [], seen = new Set();
@@ -384,5 +394,5 @@
   };
 
   root.CSF_SITES = { vw, audi, skoda, bmw };
-  if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar, audiFamily, skodaCar };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar, audiFamily, skodaCar, vwEngine };
 })(typeof self !== 'undefined' ? self : globalThis);
