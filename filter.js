@@ -7,6 +7,9 @@
   const host = SITE.base.replace(/^https?:\/\//, '');
   const STALE_DAYS = 3;   // warn when the saved copy is older than this
   const CMP_MAX = 4;      // cars in the comparison table
+  // The comparison list is shared by all stock sites (so an Audi can be compared with a BMW):
+  // it lives in storage as "siteId:carId" keys, not in this page's #hash.
+  const CMP_KEY = 'csf_cmp';
   const PAGE = 60;
 
   document.title = SITE.name + ' sandėlis – detalus įrangos filtras';
@@ -34,7 +37,7 @@
   }
 
   // ---------- data loading ----------
-  let cached = null, uiStarted = false;
+  let cached = null, uiStarted = false, cmpSaved = [];
 
   async function refresh() {
     $('refresh').disabled = true;
@@ -68,8 +71,9 @@
   };
 
   let infoText = '';
-  chrome.storage.local.get([STORE_KEY, 'vwsf_hide_btn']).then((r) => {
+  chrome.storage.local.get([STORE_KEY, 'vwsf_hide_btn', CMP_KEY]).then((r) => {
     cached = r[STORE_KEY] || null;
+    cmpSaved = r[CMP_KEY] || [];
     $('btnnote').hidden = !r.vwsf_hide_btn;
     if (cached && cached.C && cached.C.length) startUI(cached);
     else refresh();
@@ -123,7 +127,7 @@
     const FAC = [['avl', 'Prieinamumas'], ['fam', 'Modelio šeima'], ['m', 'Modelis'], ['tr', 'Komplektacija'], ['fu', 'Degalai'],
       ['gb', 'Pavarų dėžė'], ['dl', 'Salonas'], ['yr', 'Metai']];
     if (DB.prev) FAC.unshift(['chg', 'Pokyčiai nuo ' + fmtDate(DB.prev.date)]);
-    let sel = {}, missing = [], mode = 'all', limit = PAGE, cmp = [], lastRes = [], selIds = [];
+    let sel = {}, missing = [], mode = 'all', limit = PAGE, cmp = cmpSaved.slice(0, CMP_MAX), lastRes = [], selIds = [];
     const open = { 0: true }, fopen = { avl: true };
     const st = { q: '', oq: '', min: 0, max: 0, sort: 'p1', f: {} };
     FAC.forEach((f) => { st.f[f[0]] = {}; });
@@ -143,13 +147,12 @@
         const i = byLabel.get(norm(l));
         if (i === undefined) missing.push(l); else sel[i] = 1;
       });
-      cmp = (H.c || []).map(String).filter((id) => byId.has(id)).slice(0, CMP_MAX);
     }
     function saveHash() {
       const f = {};
       for (const k in st.f) { const v = Object.keys(st.f[k]); if (v.length) f[k] = v; }
       const s = { m: mode, q: $('q').value.trim(), oq: $('oq').value.trim(), min: st.min, max: st.max, sort: st.sort, f,
-        s: Object.keys(sel).map((i) => O[i].l).concat(missing), c: cmp };
+        s: Object.keys(sel).map((i) => O[i].l).concat(missing) };
       Object.keys(s).forEach((k) => {
         const v = s[k];
         if (!v || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Object.keys(v).length)) delete s[k];
@@ -219,7 +222,7 @@
       if (c.ch === 'up') badges.push('<span class="badge up">⬆ buvo ' + esc(fmt(c.pp)) + '</span>');
       if (c.avk) badges.push('<span class="badge av-' + c.avk + '">' + AV[c.avk][0] + ' ' + esc(c.avl) + '</span>');
       if (c.f) badges.push('<span class="badge warn" title="Įrangos puslapio nepavyko nuskaityti net pakartojus. Atnaujinkite duomenis.">⚠ Įranga nenuskaityta</span>');
-      const inCmp = cmp.indexOf(String(c.id)) >= 0;
+      const inCmp = cmp.indexOf(cmpKey(SITE.id, c.id)) >= 0;
       return '<div class="car' + (inCmp ? ' incmp' : '') + '">' + (c.img ? '<img loading="lazy" src="' + esc(c.img) + '" alt="">' : '') +
         '<div class="b">' + (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '') +
         '<h3>' + esc(c.t) + '</h3><div class="d">' + esc(c.d) + (c.pw ? ' · ' + esc(c.pw) : '') + '</div>' +
@@ -303,62 +306,133 @@
     }
     const go = () => { limit = PAGE; render(); };
 
-    // ---------- comparison ----------
+    // ---------- comparison (across all stock sites) ----------
+    function cmpKey(site, id) { return site + ':' + id; }
+    function splitKey(k) { const at = k.indexOf(':'); return [k.slice(0, at), k.slice(at + 1)]; }
+    // Cars of another site's saved database get what startUI derives for this site's cars.
+    function prepOther(db) {
+      db.O.forEach((o, i) => { o.i = i; o.c = self.CSFScraper.classify(o.l, o.x); });
+      db.C.forEach((c) => {
+        if (!(c.p > 0)) c.p = null;
+        c._o = {}; c.o.forEach((i) => { c._o[i] = 1; });
+        c._s = {}; (c.s || []).forEach((i) => { c._s[i] = 1; });
+        c.avl = self.CSFScraper.availability(c.av).l;
+      });
+      return db;
+    }
     function drawCmpBar() {
       $('cmpbar').hidden = !cmp.length;
-      $('cmptext').textContent = 'Palyginimui pažymėta: ' + cmp.length + ' / ' + CMP_MAX;
+      const by = {};
+      cmp.forEach((k) => { const s = splitKey(k)[0]; by[s] = (by[s] || 0) + 1; });
+      const brands = Object.keys(by).map((s) => (SITES[s] ? SITES[s].name : s) + ' ' + by[s]).join(', ');
+      $('cmptext').textContent = 'Palyginimui pažymėta: ' + cmp.length + ' / ' + CMP_MAX + ' (' + brands + ')' +
+        (cmp.length === 1 ? ' – pažymėkite dar vieną, galima ir kito gamintojo sandėlyje' : '');
       $('cmpopen').disabled = cmp.length < 2;
     }
-    function drawCompare() {
-      const cars = cmp.map((id) => byId.get(id)).filter(Boolean);
+    function saveCmp() { return chrome.storage.local.set({ [CMP_KEY]: cmp }); }
+    // Reads the marked cars from every site's saved data. Cars no longer in their stock are dropped from the list.
+    async function cmpItems() {
+      const others = [...new Set(cmp.map((k) => splitKey(k)[0]))].filter((s) => s !== SITE.id && SITES[s]);
+      const got = others.length ? await chrome.storage.local.get(others.map((s) => SITES[s].storeKey)) : {};
+      const dbs = { [SITE.id]: DB };
+      others.forEach((s) => { const db = got[SITES[s].storeKey]; if (db && db.C) dbs[s] = prepOther(db); });
+      const items = [], gone = [];
+      cmp.forEach((k) => {
+        const [s, id] = splitKey(k), db = dbs[s];
+        const car = !db ? null : s === SITE.id ? byId.get(id) : db.C.find((c) => String(c.id) === id);
+        if (car) items.push({ k, site: SITES[s], O: db.O, car }); else gone.push(k);
+      });
+      if (gone.length) { cmp = cmp.filter((k) => gone.indexOf(k) < 0); await saveCmp(); render(); }
+      return { items, gone: gone.length };
+    }
+    async function drawCompare() {
+      const { items, gone } = await cmpItems();
+      if (items.length < 2) { $('cmpdlg').close(); return false; }
+      const cars = items.map((it) => it.car);
+      const mixed = new Set(items.map((it) => it.site.id)).size > 1;
       const onlyDiff = $('cmpdiff').checked;
-      const known = cars.filter((c) => !c.f);
-      const all = new Set();
-      cars.forEach((c) => c.o.forEach((i) => all.add(i)));
-      const rows = [...all].map((i) => O[i])
-        .filter((o) => !onlyDiff || !known.every((c) => c._o[o.i]))
-        .sort((a, b) => a.c - b.c || a.l.localeCompare(b.l, 'lt'));
-      const cell = (c, o) => (c.f ? '<td class="q" title="Įranga nenuskaityta">?</td>' : c._o[o.i] ? '<td class="y">✓' + (c._s[o.i] ? ' <span class="std">std.</span>' : '') + '</td>' : '<td class="n">–</td>');
+      const notes = [];
+      if (gone) notes.push(gone + ' pažymėtų automobilių nebėra sandėlyje – jie išimti iš palyginimo.');
+      const partial = [...new Set(items.filter((it) => !it.site.hasStandard).map((it) => it.site.name))];
+      if (mixed && partial.length && partial.length < new Set(items.map((it) => it.site.name)).size) {
+        notes.push(partial.join(' ir ') + ' skelbia tik papildomą įrangą, todėl ko nors nesant jų stulpelyje tai dar gali būti standartinė įranga.');
+      }
+      if (mixed) notes.push('Kiekvienas gamintojas įrangą vadina savaip, todėl ji sugrupuota pagal kategorijas; ✓ – vienodai pavadinta visų automobilių įranga.');
+      $('cmpnote').innerHTML = notes.map(esc).join('<br>');
+      $('cmpnote').hidden = !notes.length;
+
       const facts = [['Kaina', (c) => fmt(c.p) + (c.po ? ' (be nuolaidos ' + fmt(c.po) + ')' : '')], ['Variklis', (c) => [c.d, c.pw].filter(Boolean).join(' · ')], ['Komplektacija', (c) => c.tr],
         ['Pavarų dėžė', (c) => c.gb], ['Spalva', (c) => c.col], ['Interjeras', (c) => c.int], ['Metai', (c) => c.yr],
-        ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.avl], ['Papildomos įrangos', (c) => (c.f ? '?' : c.o.length)]];
-      let h = '<thead><tr><th></th>' + cars.map((c) => '<th><div class="ct">' + esc(c.t) + '</div>' +
-        '<a target="_blank" rel="noopener" href="' + esc(SITE.carUrl(c.id)) + '">Atidaryti ↗</a> ' +
-        '<button type="button" class="rm" data-rm="' + esc(c.id) + '" title="Išimti iš palyginimo">✕</button></th>').join('') + '</tr></thead><tbody>';
-      facts.forEach(([n, f]) => { h += '<tr class="fact"><th>' + n + '</th>' + cars.map((c) => '<td>' + esc(f(c)) + '</td>').join('') + '</tr>'; });
-      let lastCat = -1;
-      rows.forEach((o) => {
-        if (o.c !== lastCat) { lastCat = o.c; h += '<tr class="grp"><th colspan="' + (cars.length + 1) + '">' + esc(CATS[o.c]) + '</th></tr>'; }
-        h += '<tr><th title="' + esc(o.x) + '">' + esc(o.l) + '</th>' + cars.map((c) => cell(c, o)).join('') + '</tr>';
-      });
-      if (!rows.length) h += '<tr><td colspan="' + (cars.length + 1) + '" class="empty">' + (onlyDiff ? 'Papildomos įrangos skirtumų nėra.' : 'Papildomos įrangos nėra.') + '</td></tr>';
-      $('cmptable').innerHTML = h + '</tbody>';
-    }
-    function toggleCmp(id, on) {
-      id = String(id);
-      const at = cmp.indexOf(id);
-      if (on && at < 0) {
-        if (cmp.length >= CMP_MAX) return false;
-        cmp.push(id);
+        ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.avl],
+        ['Įrangos punktų', (c, it) => (c.f ? '?' : it.site.hasStandard ? c.o.length + ' (iš jų standartinė ' + (c.s || []).length + ')' : c.o.length + ' (tik papildoma)')]];
+      let h = '<thead><tr><th></th>' + items.map((it) => '<th>' + (mixed ? '<div class="mk">' + esc(it.site.name) + '</div>' : '') +
+        '<div class="ct">' + esc(it.car.t) + '</div>' +
+        '<a target="_blank" rel="noopener" href="' + esc(it.site.carUrl(it.car.id)) + '">Atidaryti ↗</a> ' +
+        '<button type="button" class="rm" data-rm="' + esc(it.k) + '" title="Išimti iš palyginimo">✕</button></th>').join('') + '</tr></thead><tbody>';
+      facts.forEach(([n, f]) => { h += '<tr class="fact"><th>' + n + '</th>' + items.map((it) => '<td>' + esc(f(it.car, it)) + '</td>').join('') + '</tr>'; });
+      const std = ' <span class="std">std.</span>';
+      let empty = true;
+      if (mixed) {
+        self.CSFScraper.crossCompare(items, onlyDiff).forEach((g) => {
+          empty = false;
+          h += '<tr class="grp"><th colspan="' + (items.length + 1) + '">' + esc(CATS[g.c]) + '</th></tr><tr><th></th>' +
+            g.cells.map((list) => (list == null ? '<td class="q" title="Įranga nenuskaityta">?</td>'
+              : !list.length ? '<td class="n">–</td>'
+              : '<td><ul class="ol">' + list.map((o) => '<li' + (o.shared ? ' class="sh"' : '') + ' title="' + esc(o.x) + '">' +
+                (o.shared ? '✓ ' : '') + esc(o.l) + (o.std ? std : '') + '</li>').join('') + '</ul></td>')).join('') + '</tr>';
+        });
+      } else {
+        const O = items[0].O, known = cars.filter((c) => !c.f), all = new Set();
+        cars.forEach((c) => c.o.forEach((i) => all.add(i)));
+        const rows = [...all].map((i) => O[i])
+          .filter((o) => !onlyDiff || !known.every((c) => c._o[o.i]))
+          .sort((a, b) => a.c - b.c || a.l.localeCompare(b.l, 'lt'));
+        const cell = (c, o) => (c.f ? '<td class="q" title="Įranga nenuskaityta">?</td>' : c._o[o.i] ? '<td class="y">✓' + (c._s[o.i] ? std : '') + '</td>' : '<td class="n">–</td>');
+        let lastCat = -1;
+        rows.forEach((o) => {
+          empty = false;
+          if (o.c !== lastCat) { lastCat = o.c; h += '<tr class="grp"><th colspan="' + (cars.length + 1) + '">' + esc(CATS[o.c]) + '</th></tr>'; }
+          h += '<tr><th title="' + esc(o.x) + '">' + esc(o.l) + '</th>' + cars.map((c) => cell(c, o)).join('') + '</tr>';
+        });
       }
-      if (!on && at >= 0) cmp.splice(at, 1);
+      if (empty) h += '<tr><td colspan="' + (items.length + 1) + '" class="empty">' + (onlyDiff ? 'Įrangos skirtumų nėra.' : 'Įrangos nėra.') + '</td></tr>';
+      $('cmptable').innerHTML = h + '</tbody>';
       return true;
     }
-    $('cmpopen').onclick = () => { drawCompare(); $('cmpdlg').showModal(); };
-    $('cmpclr').onclick = () => { cmp = []; render(); };
+    function toggleCmp(k, on) {
+      const at = cmp.indexOf(k);
+      if (on && at < 0) {
+        if (cmp.length >= CMP_MAX) return false;
+        cmp.push(k);
+      }
+      if (!on && at >= 0) cmp.splice(at, 1);
+      saveCmp();
+      return true;
+    }
+    // Another site's tab changed the list: follow it.
+    chrome.storage.onChanged.addListener((ch, area) => {
+      if (area !== 'local' || !ch[CMP_KEY]) return;
+      const next = ch[CMP_KEY].newValue || [];
+      if (next.join('|') === cmp.join('|')) return;
+      cmp = next.slice(0, CMP_MAX);
+      render();
+      if ($('cmpdlg').open) drawCompare();
+    });
+    $('cmpopen').onclick = async () => { if (await drawCompare()) $('cmpdlg').showModal(); };
+    $('cmpclr').onclick = () => { cmp = []; saveCmp(); render(); };
     $('cmpclose').onclick = () => $('cmpdlg').close();
     $('cmpdiff').onchange = drawCompare;
     $('cmptable').onclick = (e) => {
-      const id = e.target.getAttribute('data-rm');
-      if (id == null) return;
-      toggleCmp(id, false);
+      const k = e.target.getAttribute('data-rm');
+      if (k == null) return;
+      toggleCmp(k, false);
       render();
-      if (cmp.length < 2) $('cmpdlg').close(); else drawCompare();
+      drawCompare();
     };
     $('grid').onchange = (e) => {
       const id = e.target.getAttribute('data-cmp');
       if (id == null) return;
-      if (!toggleCmp(id, e.target.checked)) {
+      if (!toggleCmp(cmpKey(SITE.id, id), e.target.checked)) {
         e.target.checked = false;
         $('cmptext').textContent = 'Daugiausia ' + CMP_MAX + ' automobiliai – pirma išimkite kurį nors';
         return;

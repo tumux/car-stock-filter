@@ -138,9 +138,41 @@
     return next;
   }
 
+  // Equipment of cars from different stock sites, side by side by category.
+  // Every maker names its options its own way, so options are not forced into shared rows:
+  // in each category every car lists its own options. An option is "shared" when every car whose
+  // equipment is known has an option of the same name (ignoring case, quotes and spacing).
+  //   items: [{ O, car }]  (car.o = indexes into O, car.s = standard ones, car.f = equipment not read)
+  //   onlyDiff: leave out shared options
+  //   -> [{ c: category index, cells: per car null (equipment not read) or [{ l, x, std, shared }] }]
+  function crossCompare(items, onlyDiff) {
+    const known = items.filter((it) => !it.car.f);
+    const keysOf = (it) => new Set(it.car.o.map((i) => optKey(it.O[i].l)));
+    const sets = known.map(keysOf);
+    const shared = (k) => known.length > 1 && sets.every((s) => s.has(k));
+    const byCat = new Map();
+    items.forEach((it, n) => {
+      if (it.car.f) return;
+      const std = new Set(it.car.s || []);
+      it.car.o.forEach((i) => {
+        const o = it.O[i];
+        const sh = shared(optKey(o.l));
+        if (onlyDiff && sh) return;
+        if (!byCat.has(o.c)) byCat.set(o.c, items.map((x) => (x.car.f ? null : [])));
+        byCat.get(o.c)[n].push({ l: o.l, x: o.x || '', std: std.has(i), shared: sh });
+      });
+    });
+    return [...byCat.keys()].sort((a, b) => a - b).map((c) => {
+      const cells = byCat.get(c);
+      cells.forEach((list) => list && list.sort((a, b) => (b.shared - a.shared) || a.l.localeCompare(b.l, 'lt')));
+      return { c, cells };
+    });
+  }
+
   const api = {
     CATS,
     classify,
+    crossCompare,
     buildDB,
     diffDB,
     availability,

@@ -67,7 +67,10 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
   „⏳ Atvyksta į sandėlį“ (svetainė neskiria gamybos nuo kelionės).
 - Jei Audi, Škoda ar BMW grąžina mažiau automobilių, nei pati skelbia, nuskaitymas nutraukiamas su klaida –
   nepilnas sąrašas neišsaugomas.
-- **Palyginti**: pažymėkite 2–4 automobilius – lentelė parodo, kuo skiriasi jų įranga.
+- **Palyginti**: pažymėkite 2–4 automobilius – lentelė parodo, kuo skiriasi jų įranga. Galima lyginti
+  ir skirtingų gamintojų automobilius (pvz. Audi su BMW): pažymėkite juos kiekvieno sandėlio puslapyje,
+  pasirinkimas bendras visiems. Kadangi kiekvienas gamintojas įrangą vadina savaip, tokiame palyginime
+  įranga sugrupuota pagal kategorijas, o ✓ žymi vienodai pavadintą visų automobilių įrangą.
 - **⬇ CSV** – rodomi automobiliai atsisiunčiami Excel failu.
 - Mygtuką svetainėje galima paslėpti (✕); grąžinti – filtro šoninėje juostoje „Rodyti vėl“.
 

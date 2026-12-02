@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Compare cars from different makers (e.g. an Audi with a BMW): the comparison list is shared by
+  all stock sites. Mixed comparisons group equipment by category per car, mark identically named
+  equipment with ✓, and warn when a maker publishes only optional equipment.
+
+### Changed
+- The comparison list is kept in extension storage instead of the page's `#hash`, so older bookmarks
+  no longer restore it. Marked cars that left the stock are dropped from the list.
+
 ## [1.5.0] - 2026-11-30
 
 ### Added

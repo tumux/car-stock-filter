@@ -264,3 +264,31 @@ test('classify: Škoda standard-equipment vocabulary', () => {
   assert.equal(cat('„Wireless SmartLink“'), 'Multimedija ir ryšys');
   assert.equal(cat('2-stipinų multifunkcinis šildomas odinis vairas'), 'Šildymas ir žiema');
 });
+
+test('crossCompare: cars from different sites, grouped by category', () => {
+  const { crossCompare } = require('../scraper.js');
+  const audi = buildDB([{ id: 'a1', model: 'Q5', opts: ['Panoraminis stoglangis', 'Autonominis šildytuvas', 'Odos apmušalai'] }]);
+  const bmw = buildDB([{ id: 'b1', model: 'X3', opts: ['panoraminis  „stoglangis“', 'Šildomas vairas', 'Harman Kardon garso sistema'], std: ['Šildomas vairas'] }]);
+  const items = [{ O: audi.O, car: audi.C[0] }, { O: bmw.O, car: bmw.C[0] }];
+
+  const all = crossCompare(items, false);
+  const roof = all.find((g) => g.c === cat('Stiklai ir stogas'));
+  assert.deepEqual(roof.cells.map((l) => l.map((o) => o.shared)), [[true], [true]], 'same name on both = shared');
+  const media = all.find((g) => g.c === cat('Multimedija ir ryšys'));
+  assert.deepEqual(media.cells.map((l) => l.map((o) => o.l)), [[], ['Harman Kardon garso sistema']], 'empty list for a car without any');
+  const heat = all.find((g) => g.c === cat('Šildymas ir žiema'));
+  assert.equal(heat.cells[1][0].std, true, 'standard marker kept');
+  assert.deepEqual(all.map((g) => g.c), [...all.map((g) => g.c)].sort((a, b) => a - b), 'categories in CATS order');
+
+  const diff = crossCompare(items, true);
+  assert.ok(!diff.some((g) => g.c === cat('Stiklai ir stogas')), 'shared options left out with onlyDiff');
+});
+
+test('crossCompare: car with unread equipment is null and does not block "shared"', () => {
+  const { crossCompare } = require('../scraper.js');
+  const a = buildDB([{ id: 'a', model: 'A', opts: ['Kablys'] }, { id: 'b', model: 'B', opts: ['Kablys'] }, { id: 'c', model: 'C', opts: [], fail: true }]);
+  const res = crossCompare(a.C.map((car) => ({ O: a.O, car })), false);
+  assert.equal(res.length, 1);
+  assert.equal(res[0].cells[2], null);
+  assert.equal(res[0].cells[0][0].shared, true);
+});
