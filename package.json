@@ -2,7 +2,7 @@
   "name": "car-stock-filter",
   "version": "1.5.0",
   "private": true,
-  "description": "Chrome extension: filter Lithuanian car-maker stock by equipment and availability (Volkswagen, Audi, Škoda, BMW; more coming)",
+  "description": "Chrome extension: filter Lithuanian car-maker stock by equipment and availability (Volkswagen, Audi, Škoda, BMW, Toyota; more coming)",
   "license": "MIT",
   "author": "Tomas Satas",
   "repository": {
@@ -22,7 +22,8 @@
     "volkswagen",
     "audi",
     "bmw",
-    "skoda"
+    "skoda",
+    "toyota"
   ],
   "engines": {
     "node": ">=18"

@@ -393,6 +393,115 @@
     }
   };
 
-  root.CSF_SITES = { vw, audi, skoda, bmw };
-  if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar, audiFamily, skodaCar, vwEngine };
+  // ---------------- Toyota (Tokvila) ----------------
+  // tokvila.lt is one Toyota dealer (not every Toyota in Lithuania). Plain HTML (CMS Made Simple):
+  //   /produktai/nauji-automobiliai/?cntnt01page=N  -> 20 cars a page (.catalog-list-item)
+  //   /produktas/nauji-automobiliai/<slug>/         -> colour, VIN and the full equipment list
+  // The site states no total, so the list ends at the first page that is not full; it shows no
+  // availability (every car is "salone") and no standard/optional split: the list is the car's whole equipment.
+  const TOK_BASE = 'https://www.tokvila.lt';
+  const TOK_LIST = TOK_BASE + '/produktai/nauji-automobiliai/';
+  const TOK_CAR = TOK_BASE + '/produktas/nauji-automobiliai/';
+  const TOK_PAGE = 20;
+  // Body words the site puts between model and engine ("Toyota RAV4 Visureigis 2.5 …").
+  const TOK_BODY = /\s+(Visureigis|Crossover|sedanas|Touring Sports|Double Cab|hečbekas.*|ilgas .*|kompaktinis .*|Furgonas .*)$/i;
+
+  // "Toyota RAV4 Visureigis 2.5 Plug-in Hybrid e-CVT Active"
+  //   -> { model: 'RAV4', engine: '2.5 Plug-in Hybrid e-CVT', trim: 'Active' }
+  // Electric cars carry engine size 0 ("BZ4X Visureigis 0 Electric EV Executive"); it is not shown.
+  // A name that does not follow the pattern is kept whole as the model, never guessed apart.
+  function toyotaName(name) {
+    const n = clean(name).replace(/^Toyota\s+/i, '');
+    const m = /^(.+?)\s(\d\.\d|0)\s((?:Hybrid|Plug-in|Electric|Turbo|D-4D)\b.*?\b(?:e-CVT|A\/T|M\/T|EV))(?:\s+(.+))?$/.exec(n);
+    if (!m) return { model: n, engine: '', trim: '' };
+    return { model: m[1].replace(TOK_BODY, ''), engine: (m[2] === '0' ? '' : m[2] + ' ') + m[3], trim: m[4] || '' };
+  }
+  // Engine size for the filter: "1.8 Hybrid 140 e-CVT" -> "1.8 l"; electric -> "Elektromobilis".
+  const toyotaEngine = (desc, fuel) => {
+    const m = /^(\d\.\d)\s/.exec(String(desc || ''));
+    if (m) return m[1] + ' l';
+    return /^elektra$/i.test(String(fuel || '').trim()) || /\bElectric\b/.test(desc) ? 'Elektromobilis' : '';
+  };
+  // "72 kW / 97 AG" -> "97 AG (72 kW)", the way the other sites show power.
+  const toyotaPower = (s) => { const m = /(\d+)\s*kW\s*\/\s*(\d+)\s*AG/i.exec(s || ''); return m ? m[2] + ' AG (' + m[1] + ' kW)' : clean(s); };
+  // Price block: with a discount the site shows <.discount>current</> <.price>list price</>.
+  function toyotaPrice(pc) {
+    const v = (sel) => { const e = pc && pc.querySelector(sel); return e ? num(e.textContent) : null; };
+    const now = v('.discount'), list = v('.price');
+    return now ? { price: now, priceOld: list && list > now ? list : null } : { price: list, priceOld: null };
+  }
+  // Equipment table rows: <td>section</td><td><ul><li>…</li></ul></td>. Sections are categories
+  // ("IŠORĖ", "SĖDYNĖS") except names ending in ":", which are packages ("Toyota Safety Sense:");
+  // a package becomes an option of its own whose text lists what it contains, plus every item as usual.
+  function toyotaEquipment(d) {
+    const box = d.querySelector('.car-inner-right-car-add-info');
+    const table = box && box.querySelector('table'); // the page has the same table twice (desktop, mobile)
+    if (!table) return null;
+    const opts = [];
+    [...table.querySelectorAll('tr')].forEach((tr) => {
+      const td = [...tr.children].filter((e) => e.tagName === 'TD');
+      if (td.length < 2) return;
+      const items = [...td[1].querySelectorAll('li')].map((li) => clean(li.textContent)).filter(Boolean);
+      const sec = clean(td[0].textContent);
+      if (/:$/.test(sec) && items.length) opts.push(sec.replace(/:$/, '') + ' – ' + items.join('; '));
+      opts.push(...items);
+    });
+    return opts;
+  }
+
+  const toyota = {
+    id: 'toyota',
+    name: 'Toyota',
+    base: TOK_BASE,
+    storeKey: 'vwsf_db_toyota',
+    fullList: true, // whole equipment, but not marked standard/optional
+    engine: toyotaEngine,
+    carUrl: (id) => TOK_CAR + encodeURIComponent(id) + '/',
+    async scrape(onProgress) {
+      const cars = [], seen = new Set();
+      for (let page = 1; page <= 100; page++) {
+        const d = await getHTML(TOK_LIST + '?cntnt01page=' + page, (x) => !!x.querySelector('.cars-selector-menu, .catalog-list-item'));
+        const items = [...d.querySelectorAll('.catalog-list-item')];
+        for (const it of items) {
+          const a = it.querySelector('a.catalog-list-photo');
+          const slug = a && (a.getAttribute('href').split('/produktas/nauji-automobiliai/')[1] || '').replace(/\/$/, '');
+          if (!slug || seen.has(slug)) continue;
+          seen.add(slug);
+          const full = clean(it.getAttribute('data-product-list-name'));
+          const nm = toyotaName(full);
+          const stat = {};
+          it.querySelectorAll('.innerProduc-stats > div').forEach((e) => {
+            const sp = e.querySelectorAll('span');
+            if (sp.length >= 2) stat[clean(sp[sp.length - 1].textContent)] = clean(sp[0].textContent);
+          });
+          const img = it.querySelector('img');
+          cars.push(Object.assign({
+            id: slug, model: nm.model, title: full, desc: nm.engine, tr: nm.trim,
+            img: abs(TOK_BASE, img && img.getAttribute('src')),
+            fu: stat['Degalų tipas'] || '', gb: stat['Pavarų dėžė'] || '', pw: toyotaPower(stat['Variklio galia']),
+            dealer: 'Tokvila'
+          }, toyotaPrice(it.querySelector('.price-container'))));
+        }
+        onProgress('Automobilių sąrašas: ' + cars.length, Math.min(page / 12, 1) * 0.1);
+        if (items.length < TOK_PAGE) break;
+        await sleep(300);
+      }
+      const errors = await detailPass(cars, async (c) => {
+        const d = await getHTML(TOK_CAR + c.id + '/', (x) => !!x.querySelector('.car-inner-right-car-add-info table'));
+        c.opts = toyotaEquipment(d);
+        const data = {};
+        d.querySelectorAll('.car-inner-right-car-table-container table tr').forEach((tr) => {
+          const td = tr.querySelectorAll('td');
+          if (td.length === 2) data[clean(td[0].textContent)] = clean(td[1].textContent);
+        });
+        c.col = data['Spalva'] || ''; c.vin = data['VIN'] || '';
+        const p = toyotaPrice(d.querySelector('.car-inner-right-price-amount .price-container'));
+        if (p.price) Object.assign(c, p); // the car's own page is the latest word on its price
+      }, onProgress, 2, 300);
+      return { cars, errors };
+    }
+  };
+
+  root.CSF_SITES = { vw, audi, skoda, bmw, toyota };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { bmwCar, audiFamily, skodaCar, vwEngine, toyotaName, toyotaEngine, toyotaPower };
 })(typeof self !== 'undefined' ? self : globalThis);

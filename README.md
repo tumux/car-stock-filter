@@ -7,7 +7,7 @@
 > **English:** a Chrome extension that filters car makers' **Lithuanian** stock by equipment
 > (AND/ANY), shows which cars can be bought now vs. are still in production, tracks price changes
 > between refreshes, compares cars side by side and exports CSV. Supported stock sites grow over time:
-> Volkswagen, Audi, Škoda and BMW today. Everything runs locally in your browser.
+> Volkswagen, Audi, Škoda, BMW and Toyota (Tokvila dealer) today. Everything runs locally in your browser.
 > See [Contributing](CONTRIBUTING.md) to help or to add a site.
 
 Chrome plėtinys, kuris gamintojų sandėlio svetainėse rastus automobilius leidžia filtruoti pagal
@@ -23,6 +23,7 @@ Visi sandėliai rodomi vienoje vienodoje sąsajoje, o palaikomų sandėlių sąr
 | Audi | https://stock.audi.lt/lt (nauji Audi salonuose) | ✅ palaikoma |
 | BMW | https://www.bmw.lt/lt/topics/offers-and-services/bmw-online-store.html (duomenys iš įterptos parduotuvės bmwstore-lt.quadratura.se) | ✅ palaikoma |
 | Škoda | https://sandelis.skoda.lt/lt/search (visi Lietuvos salonai) | ✅ palaikoma |
+| Toyota | https://www.tokvila.lt/produktai/nauji-automobiliai/ (vieno pardavėjo – Tokvila – automobiliai salone) | ✅ palaikoma |
 
 Ko galima tikėtis iš kiekvieno sandėlio, priklauso nuo to, ką skelbia pati svetainė: pvz., BMW nerodo
 prieinamumo, VW ir Audi nerodo standartinės įrangos, o Škoda rodo ir standartinę įrangą, ir rezervacijas (žr. [Pastabos](#pastabos)).
@@ -44,7 +45,7 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
 - Filtro viršuje galima persijungti tarp palaikomų sandėlių.
 - Pirmą kartą filtras nuskaito visus automobilius ir išsaugo kopiją
   (VW ~2–3 min., Audi ~4–5 min. – Audi svetainė blokuoja per greitas užklausas,
-  todėl skaitoma lėčiau; Škoda ir BMW – kelios sekundės, nes duomenys gaunami iš jų JSON API).
+  todėl skaitoma lėčiau; Toyota ~1–2 min.; Škoda ir BMW – kelios sekundės, nes duomenys gaunami iš jų JSON API).
   Vėliau atsidaro iš karto.
 - **⟳ Atnaujinti duomenis** – iš naujo nuskaito sandėlį. Jei nepavyksta, išsaugoti duomenys lieka
   nepakeisti (mygtukas „Grįžti prie išsaugotų duomenų“).
@@ -61,6 +62,10 @@ Atnaujinant: pakeiskite katalogo failus ir `chrome://extensions` lange prie plė
   ARBA režimu – kiek automobilių pagal pagrindinius filtrus ją turi.
 - **VW komplektacija ir variklio tūris**: filtrai „Komplektacija“ (Life, R-line, Style, Elegance…) ir
   „Variklio tūris“ (1.0 l, 1.5 l, 2.0 l…; elektromobiliai – atskira reikšmė) rodomi atskleisti.
+- **Toyota (Tokvila)**: tai vieno Toyota pardavėjo sandėlis, ne visi Lietuvos Toyota automobiliai. Rodoma visa
+  automobilio įranga (svetainė neskiria standartinės nuo papildomos), paketai („Toyota Safety Sense“ ir kt.) –
+  su sudėtimi (užveskite pelę ant paketo). Modelis, komplektacija ir variklio tūris išskiriami iš pavadinimo.
+  Prieinamumo svetainė nerodo.
 - **Audi modelio šeima**: Audi svetainė kiekvieną kėbulo/variklio variantą rodo kaip atskirą modelį
   (pvz. „Q5“ – tai Q5 SUV, Q5 SUV e-hybrid, Q5 Sportback ir Q5 Sportback e-hybrid). Filtras
   „Modelio šeima“ juos sujungia.

@@ -301,3 +301,35 @@ test('vwEngine: engine size from the VW list text', () => {
   assert.equal(vwEngine('ID.7, elektra, 286AG, automatinė', 'Elektra'), 'Elektromobilis');
   assert.equal(vwEngine('', 'Benzinas'), '', 'no text, no guess');
 });
+
+test('toyotaName: model, engine and trim from real tokvila.lt names (Dec 2026)', () => {
+  const { toyotaName } = require('../sites.js');
+  const cases = [
+    ['Toyota Corolla Touring Sports Touring Sports 1.8 Hybrid e-CVT Active', 'Corolla Touring Sports', '1.8 Hybrid e-CVT', 'Active'],
+    ['Toyota BZ4X Touring Visureigis 0 Electric EV Active Tech', 'BZ4X Touring', 'Electric EV', 'Active Tech'],
+    ['Toyota C-HR+ Visureigis 0 Electric EV Executive', 'C-HR+', 'Electric EV', 'Executive'],
+    ['Toyota Camry sedanas 2.5 Hybrid 230 e-CVT Premium', 'Camry', '2.5 Hybrid 230 e-CVT', 'Premium'],
+    ['Toyota Corolla Cross Visureigis 2.0 Hybrid Dynamic Force e-CVT Style Edition', 'Corolla Cross', '2.0 Hybrid Dynamic Force e-CVT', 'Style Edition'],
+    ['Toyota Corolla Sedan sedanas 1.8 Hybrid e-CVT 60th Anniversary Edition', 'Corolla Sedan', '1.8 Hybrid e-CVT', '60th Anniversary Edition'],
+    ['Toyota Hilux Double Cab 2.8 Hybrid 48V A/T Invincible', 'Hilux', '2.8 Hybrid 48V A/T', 'Invincible'],
+    ['Toyota Land Cruiser Visureigis 2.8 Hybrid 48V A/T Prestige', 'Land Cruiser', '2.8 Hybrid 48V A/T', 'Prestige'],
+    ['Toyota Proace City Verso ilgas vienatūris, 5 durelės 1.2 Turbo M/T Family', 'Proace City Verso', '1.2 Turbo M/T', 'Family'],
+    ['Toyota Proace City kompaktinis furgonas, 4 durelės 0 Electric 50kWh EV Professional Plus Nord', 'Proace City', 'Electric 50kWh EV', 'Professional Plus Nord'],
+    ['Toyota Proace Max Furgonas L3H2 4.25T HD N2, 5 durelės 0 Electric 110kWh EV Professional Comfort', 'Proace Max', 'Electric 110kWh EV', 'Professional Comfort'],
+    ['Toyota Proace Max Furgonas L2H1 3.5T, 4 durelės 2.2 D-4D M/T Professional', 'Proace Max', '2.2 D-4D M/T', 'Professional'],
+    ['Toyota RAV4 Visureigis 2.5 Plug-in Hybrid e-CVT Active', 'RAV4', '2.5 Plug-in Hybrid e-CVT', 'Active'],
+    ['Toyota Yaris Cross Crossover 1.5 Hybrid 130 e-CVT Executive Bi-tone', 'Yaris Cross', '1.5 Hybrid 130 e-CVT', 'Executive Bi-tone'],
+    ['Toyota Yaris hečbekas, 5 durelių 1.5 Hybrid 115 e-CVT Active Plus', 'Yaris', '1.5 Hybrid 115 e-CVT', 'Active Plus'],
+    ['Toyota Aygo X Crossover 1.5 Hybrid 115 e-CVT Play', 'Aygo X', '1.5 Hybrid 115 e-CVT', 'Play']
+  ];
+  for (const [name, model, engine, trim] of cases) assert.deepEqual(toyotaName(name), { model, engine, trim }, name);
+  assert.deepEqual(toyotaName('Toyota Kažkas naujo'), { model: 'Kažkas naujo', engine: '', trim: '' }, 'unknown shape kept whole');
+});
+
+test('toyotaEngine and toyotaPower', () => {
+  const { toyotaEngine, toyotaPower } = require('../sites.js');
+  assert.equal(toyotaEngine('1.8 Hybrid e-CVT', 'Benzinas / Elektra'), '1.8 l');
+  assert.equal(toyotaEngine('Electric EV', 'Elektra'), 'Elektromobilis');
+  assert.equal(toyotaEngine('Electric 50kWh EV', ''), 'Elektromobilis');
+  assert.equal(toyotaPower('72 kW / 97 AG'), '97 AG (72 kW)');
+});

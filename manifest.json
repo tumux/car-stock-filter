@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sandėlio automobilių įrangos filtras",
   "version": "1.5.0",
-  "description": "Lietuvos gamintojų sandėlio automobilių filtras pagal įrangą ir prieinamumą. Šiuo metu: Volkswagen, Audi, Škoda, BMW.",
+  "description": "Lietuvos gamintojų sandėlio automobilių filtras pagal įrangą ir prieinamumą. Šiuo metu: Volkswagen, Audi, Škoda, BMW, Toyota (Tokvila).",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",
@@ -12,7 +12,8 @@
     "https://stock.volkswagenbaltic.eu/*",
     "https://stock.audi.lt/*",
     "https://sandelis.skoda.lt/*",
-    "https://bmwstore-lt.quadratura.se/*"
+    "https://bmwstore-lt.quadratura.se/*",
+    "https://www.tokvila.lt/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -37,7 +38,9 @@
         "https://stock.audi.lt/*",
         "https://sandelis.skoda.lt/*",
         "https://www.bmw.lt/lt/topics/offers-and-services/bmw-online-store.html*",
-        "https://bmwstore-lt.quadratura.se/*"
+        "https://bmwstore-lt.quadratura.se/*",
+        "https://www.tokvila.lt/produktai/nauji-automobiliai/*",
+        "https://www.tokvila.lt/produktas/nauji-automobiliai/*"
       ],
       "js": [
         "hosts.js",

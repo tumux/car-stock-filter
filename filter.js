@@ -15,7 +15,9 @@
   document.title = SITE.name + ' sandėlis – detalus įrangos filtras';
   $('eqnote').innerHTML = SITE.hasStandard
     ? 'Rodoma <b>visa</b> įranga, kaip ją skelbia ' + SITE.name + ': ir papildoma, ir standartinė (pažymėta „std.“).'
-    : 'Rodoma tik <b>papildoma</b> (užsakyta) įranga – standartinės komplektacijos įrangos puslapis neskelbia.';
+    : SITE.fullList
+      ? 'Rodoma <b>visa</b> automobilio įranga, kaip ją skelbia ' + SITE.name + ' – svetainė neskiria standartinės nuo papildomos.'
+      : 'Rodoma tik <b>papildoma</b> (užsakyta) įranga – standartinės komplektacijos įrangos puslapis neskelbia.';
   $('title').textContent = SITE.name + ' sandėlis – detalus įrangos filtras';
   $('sites').innerHTML = Object.values(SITES).map((s) =>
     '<a href="filter.html?site=' + s.id + '"' + (s.id === SITE.id ? ' class="on" aria-current="page"' : '') + '>' + s.name + '</a>').join('');
@@ -231,7 +233,7 @@
         '<div class="meta">' + esc([c.col, c.yr, c.dl].filter((v) => v && v !== 'Nenurodyta').join(' · ')) + '</div>' +
         (hit.length ? '<div class="chips">' + hit.map((i) => '<span class="chip plain">✓ ' + esc(O[i].l) + '</span>').join('') + '</div>' : '') +
         (c.f ? '' : '<details><summary>' + (SITE.hasStandard ? 'Visa įranga (' + c.o.length + ', iš jų standartinė ' + (c.s || []).length + ')'
-          : 'Visa papildoma įranga (' + c.o.length + ')') + '</summary><ul>' +
+          : SITE.fullList ? 'Visa įranga (' + c.o.length + ')' : 'Visa papildoma įranga (' + c.o.length + ')') + '</summary><ul>' +
           hit.concat(rest).map((i) => '<li' + (sel[i] ? ' class="h"' : '') + ' title="' + esc(O[i].x) + '">' + esc(O[i].l) + (c._s[i] ? ' <span class="std">std.</span>' : '') + '</li>').join('') +
           '</ul></details>') +
         '<div class="meta" style="margin-top:auto;padding-top:6px">' + (c.vin ? 'VIN ' + esc(c.vin) + ' · ' : '') +
@@ -354,7 +356,7 @@
       const onlyDiff = $('cmpdiff').checked;
       const notes = [];
       if (gone) notes.push(gone + ' pažymėtų automobilių nebėra sandėlyje – jie išimti iš palyginimo.');
-      const partial = [...new Set(items.filter((it) => !it.site.hasStandard).map((it) => it.site.name))];
+      const partial = [...new Set(items.filter((it) => !it.site.hasStandard && !it.site.fullList).map((it) => it.site.name))];
       if (mixed && partial.length && partial.length < new Set(items.map((it) => it.site.name)).size) {
         notes.push(partial.join(' ir ') + ' skelbia tik papildomą įrangą, todėl ko nors nesant jų stulpelyje tai dar gali būti standartinė įranga.');
       }
@@ -365,7 +367,7 @@
       const facts = [['Kaina', (c) => fmt(c.p) + (c.po ? ' (be nuolaidos ' + fmt(c.po) + ')' : '')], ['Variklis', (c) => [c.d, c.pw].filter(Boolean).join(' · ')], ['Komplektacija', (c) => c.tr],
         ['Pavarų dėžė', (c) => c.gb], ['Spalva', (c) => c.col], ['Interjeras', (c) => c.int], ['Metai', (c) => c.yr],
         ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.avl],
-        ['Įrangos punktų', (c, it) => (c.f ? '?' : it.site.hasStandard ? c.o.length + ' (iš jų standartinė ' + (c.s || []).length + ')' : c.o.length + ' (tik papildoma)')]];
+        ['Įrangos punktų', (c, it) => (c.f ? '?' : it.site.hasStandard ? c.o.length + ' (iš jų standartinė ' + (c.s || []).length + ')' : it.site.fullList ? c.o.length + ' (visa įranga)' : c.o.length + ' (tik papildoma)')]];
       let h = '<thead><tr><th></th>' + items.map((it) => '<th>' + (mixed ? '<div class="mk">' + esc(it.site.name) + '</div>' : '') +
         '<div class="ct">' + esc(it.car.t) + '</div>' +
         '<a target="_blank" rel="noopener" href="' + esc(it.site.carUrl(it.car.id)) + '">Atidaryti ↗</a> ' +
@@ -448,7 +450,7 @@
         ['Variklio tūris', (c) => c.eng], ['Galia', (c) => c.pw], ['Pavarų dėžė', (c) => c.gb], ['Metai', (c) => c.yr], ['Spalva', (c) => c.col],
         ['Interjeras', (c) => c.int], ['Salonas', (c) => c.dl], ['Prieinamumas', (c) => c.avl], ['VIN', (c) => c.vin],
         ['Pirmą kartą matytas', (c) => String(c.fs || '').slice(0, 10)], ['Nuoroda', (c) => SITE.carUrl(c.id)],
-        [SITE.hasStandard ? 'Įranga' : 'Papildoma įranga', (c) => (c.f ? 'NENUSKAITYTA' : c.o.map((i) => O[i].l + (c._s[i] ? ' (std.)' : '')).join(' | '))]];
+        [SITE.hasStandard || SITE.fullList ? 'Įranga' : 'Papildoma įranga', (c) => (c.f ? 'NENUSKAITYTA' : c.o.map((i) => O[i].l + (c._s[i] ? ' (std.)' : '')).join(' | '))]];
       // Scraped text could start with = + - @ (tab/CR) and run as a spreadsheet formula
       // when opened in Excel, so such text gets a leading '. Numbers (prices) stay as they are.
       const q = (v) => {
